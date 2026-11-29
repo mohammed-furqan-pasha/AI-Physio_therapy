@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { fetchProfile } from "@/lib/supabase/profile";
+import { fetchProfileDetails } from "@/lib/supabase/profile";
 import { fetchProfileFullStats } from "@/lib/supabase/session-stats";
 import { levelProgress } from "@/lib/gamification/xp";
 import { ProfileStats, GuardianInfo } from "@/types/gamification";
@@ -17,20 +17,65 @@ import { GuardianCareCard } from "@/components/profile/guardian-care-card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Flame, Loader2, Trophy, Zap } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Activity,
+  Flame,
+  Loader2,
+  RefreshCw,
+  Trophy,
+  Zap,
+} from "lucide-react";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<ProfileStats | null>(null);
   const [stats, setStats] = useState<ProfileFullStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorDetails, setErrorDetails] = useState<{
+    message: string;
+    code?: string;
+  } | null>(null);
+
+  const loadProfileData = useCallback(async () => {
+    setLoading(true);
+    setErrorDetails(null);
+    try {
+      const [profileResult, statsResult] = await Promise.all([
+        fetchProfileDetails(),
+        fetchProfileFullStats().catch((err) => {
+          console.warn("Could not load session stats:", err);
+          return null;
+        }),
+      ]);
+
+      if (profileResult.error || !profileResult.profile) {
+        setErrorDetails({
+          message:
+            profileResult.error || "Profile details could not be retrieved.",
+          code: profileResult.errorCode ?? undefined,
+        });
+        setProfile(null);
+      } else {
+        setProfile(profileResult.profile);
+      }
+      setStats(statsResult);
+    } catch (err) {
+      setErrorDetails({
+        message:
+          err instanceof Error
+            ? err.message
+            : "An unexpected error occurred while loading your profile.",
+      });
+      setProfile(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    Promise.all([fetchProfile(), fetchProfileFullStats()]).then(([p, s]) => {
-      setProfile(p);
-      setStats(s);
-      setLoading(false);
-    });
-  }, []);
+    loadProfileData();
+  }, [loadProfileData]);
 
   return (
     <main className="flex min-h-screen flex-col items-center gap-6 p-6 py-10">
@@ -46,7 +91,37 @@ export default function ProfilePage() {
       {loading ? (
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       ) : !profile ? (
-        <p className="text-sm text-muted-foreground">Couldn&apos;t load your profile.</p>
+        <Card className="w-full max-w-lg border-destructive/30 bg-destructive/5">
+          <CardContent className="flex flex-col items-center justify-center p-6 text-center gap-3">
+            <AlertCircle className="h-10 w-10 text-destructive" />
+            <p className="font-semibold text-lg text-foreground">
+              Couldn&apos;t load your profile
+            </p>
+            <p className="text-xs text-muted-foreground max-w-md">
+              {errorDetails?.message ||
+                "Profile data could not be retrieved from the database."}
+            </p>
+            {errorDetails?.code && (
+              <span className="font-mono text-[11px] text-muted-foreground bg-muted/40 px-2 py-0.5 rounded">
+                Error Code: {errorDetails.code}
+              </span>
+            )}
+            <div className="flex items-center gap-3 mt-3">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={loadProfileData}
+                className="gap-1.5"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/dashboard">Back to Dashboard</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       ) : (
         <div className="flex w-full max-w-3xl flex-col gap-6">
           <ProfileHeader profile={profile} />
@@ -54,6 +129,23 @@ export default function ProfilePage() {
           {stats && <StatsGrid stats={stats} />}
 
           <WeeklyActivityChart />
+
+          {stats && stats.totalSessions === 0 && (
+            <Card className="border-dashed bg-muted/20">
+              <CardContent className="flex flex-col items-center justify-center p-6 text-center">
+                <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-teal-500/10 text-teal-400">
+                  <Activity className="h-5 w-5" />
+                </div>
+                <p className="font-semibold text-sm">Welcome to your Physical Therapy Profile!</p>
+                <p className="text-xs text-muted-foreground max-w-md mt-1">
+                  Your clinical rehabilitation journey begins here. Complete your first exercise session from the Dashboard to start earning XP, extending streaks, and logging your recovery progress.
+                </p>
+                <Button variant="outline" size="sm" className="mt-4 text-xs" asChild>
+                  <Link href="/dashboard">Go to Dashboard</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           {stats && <ExerciseBreakdown entries={stats.exerciseBreakdown} />}
 

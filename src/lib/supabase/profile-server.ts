@@ -7,15 +7,25 @@ interface ProfileRow {
   longest_streak: number;
   last_session_date: string | null;
   level: number;
+  age?: number | null;
+  guardian_name?: string | null;
+  guardian_relation?: string | null;
+  guardian_phone?: string | null;
+  guardian_email?: string | null;
 }
 
 function rowToStats(row: ProfileRow): ProfileStats {
   return {
-    xpTotal: row.xp_total,
-    currentStreak: row.current_streak,
-    longestStreak: row.longest_streak,
-    lastSessionDate: row.last_session_date,
-    level: row.level,
+    xpTotal: row.xp_total ?? 0,
+    currentStreak: row.current_streak ?? 0,
+    longestStreak: row.longest_streak ?? 0,
+    lastSessionDate: row.last_session_date ?? null,
+    level: row.level ?? 1,
+    age: row.age ?? null,
+    guardianName: row.guardian_name ?? null,
+    guardianRelation: row.guardian_relation ?? null,
+    guardianPhone: row.guardian_phone ?? null,
+    guardianEmail: row.guardian_email ?? null,
   };
 }
 
@@ -31,7 +41,9 @@ export async function getOrCreateProfile(
 ): Promise<ProfileStats> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("xp_total, current_streak, longest_streak, last_session_date, level")
+    .select(
+      "xp_total, current_streak, longest_streak, last_session_date, level, age, guardian_name, guardian_relation, guardian_phone, guardian_email"
+    )
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -41,12 +53,48 @@ export async function getOrCreateProfile(
 
   const { data: created, error: insertError } = await supabase
     .from("profiles")
-    .insert({ user_id: userId })
-    .select("xp_total, current_streak, longest_streak, last_session_date, level")
-    .single();
+    .insert({
+      user_id: userId,
+      xp_total: 0,
+      current_streak: 0,
+      longest_streak: 0,
+      level: 1,
+    })
+    .select(
+      "xp_total, current_streak, longest_streak, last_session_date, level, age, guardian_name, guardian_relation, guardian_phone, guardian_email"
+    )
+    .maybeSingle();
 
-  if (insertError) throw insertError;
-  return rowToStats(created as ProfileRow);
+  if (insertError) {
+    if (insertError.code === "23505") {
+      const { data: retryData, error: retryError } = await supabase
+        .from("profiles")
+        .select(
+          "xp_total, current_streak, longest_streak, last_session_date, level, age, guardian_name, guardian_relation, guardian_phone, guardian_email"
+        )
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (retryError) throw retryError;
+      if (retryData) return rowToStats(retryData as ProfileRow);
+    }
+    throw insertError;
+  }
+
+  if (created) return rowToStats(created as ProfileRow);
+
+  return {
+    xpTotal: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    lastSessionDate: null,
+    level: 1,
+    age: null,
+    guardianName: null,
+    guardianRelation: null,
+    guardianPhone: null,
+    guardianEmail: null,
+  };
 }
 
 export async function updateProfile(

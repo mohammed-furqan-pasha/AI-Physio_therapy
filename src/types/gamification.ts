@@ -4,6 +4,8 @@ export interface ProfileStats {
   longestStreak: number;
   lastSessionDate: string | null; // "YYYY-MM-DD"
   level: number;
+  role?: "doctor" | "patient" | null;
+  clinicId?: string | null;
   age?: number | null;
   guardianName?: string | null;
   guardianRelation?: string | null;

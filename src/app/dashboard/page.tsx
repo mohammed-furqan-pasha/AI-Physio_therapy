@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getUserClinicContext } from "@/lib/supabase/clinic-server";
+import { DoctorDashboard } from "@/components/dashboard/doctor-dashboard";
+import { PatientActivationCard } from "@/components/dashboard/patient-activation-card";
 import { HeroSection } from "@/components/dashboard/hero-section";
 import { HowItWorks } from "@/components/dashboard/how-it-works";
 import { NavCards } from "@/components/dashboard/nav-cards";
@@ -19,6 +22,30 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
+  // Determine clinic context and role via server authorization
+  const clinicContext = await getUserClinicContext(supabase, user.id);
+
+  // 1. Doctor View: Clinician portal with patient directory and code issuance
+  if (clinicContext.role === "doctor") {
+    return (
+      <DoctorDashboard
+        clinic={clinicContext.clinic}
+        doctorUser={user}
+      />
+    );
+  }
+
+  // 2. Unactivated Patient View: Requires clinic activation code
+  if (!clinicContext.isActivated) {
+    return (
+      <PatientActivationCard
+        userEmail={user.email}
+        migrationPending={clinicContext.migrationPending}
+      />
+    );
+  }
+
+  // 3. Activated Patient View: Existing full patient dashboard (preserved intact)
   return (
     <main className="flex min-h-screen flex-col items-center gap-10 p-6 py-16">
       <header className="flex w-full max-w-3xl items-center justify-between">

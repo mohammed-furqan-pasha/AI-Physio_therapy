@@ -47,6 +47,18 @@ export function LoginForm() {
       // If email confirmation is OFF in Supabase settings, signUp already
       // returns a live session and the user is logged in immediately.
       if (data.session) {
+        try {
+          await supabase.from("profiles").insert({
+            user_id: data.session.user.id,
+            xp_total: 0,
+            current_streak: 0,
+            longest_streak: 0,
+            level: 1,
+          });
+        } catch {
+          // If eager insertion encounters an issue, on-demand fetchProfile fallback ensures creation
+        }
+
         toast.success("Account created");
         router.push("/dashboard");
         router.refresh();
