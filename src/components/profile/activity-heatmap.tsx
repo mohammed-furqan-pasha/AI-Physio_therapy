@@ -22,17 +22,28 @@ function shadeClass(reps: number, maxReps: number): string {
   return "bg-primary/25";
 }
 
-export function ActivityHeatmap() {
-  const [days, setDays] = useState<CalendarDay[] | null>(null);
+interface ActivityHeatmapProps {
+  calendarDays?: CalendarDay[] | null;
+  loading?: boolean;
+}
 
+export function ActivityHeatmap({ calendarDays, loading }: ActivityHeatmapProps = {}) {
+  const [internalDays, setInternalDays] = useState<CalendarDay[] | null>(null);
+
+  // If calendarDays prop is provided by parent (ProfilePage), use it directly (single fetch consolidation)
+  // Otherwise, fallback to self-fetching for isolated usage
   useEffect(() => {
+    if (calendarDays !== undefined) return;
     fetch("/api/calendar")
       .then((res) => res.json())
-      .then((data) => setDays(data.days ?? []))
-      .catch(() => setDays([]));
-  }, []);
+      .then((data) => setInternalDays(data.days ?? []))
+      .catch(() => setInternalDays([]));
+  }, [calendarDays]);
 
-  if (!days) {
+  const days = calendarDays !== undefined ? calendarDays : internalDays;
+  const isLoading = loading ?? !days;
+
+  if (isLoading || !days) {
     return <div className="h-32 animate-pulse rounded-md bg-muted" />;
   }
 

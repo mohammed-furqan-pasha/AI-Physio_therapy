@@ -9,6 +9,7 @@ import { CalendarDay } from "@/types/gamification";
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const t0 = performance.now();
   const supabase = createClient();
   const {
     data: { user },
@@ -27,6 +28,11 @@ export async function GET() {
     .select("date_completed, total_reps, xp_earned")
     .eq("user_id", user.id)
     .gte("date_completed", sinceISODate);
+
+  const queryMs = performance.now() - t0;
+  if (process.env.NODE_ENV === "development") {
+    console.log(`[perf] calendar.query_ms: ${queryMs.toFixed(1)}ms`);
+  }
 
   if (error) {
     console.error("Failed to fetch calendar data:", error);

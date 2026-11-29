@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DoctorPatientSummary } from "@/types/clinic";
-import { Loader2, RefreshCw, Search, Users, Activity, Calendar } from "lucide-react";
+import { Loader2, RefreshCw, Search, Users, Activity, Calendar, ClipboardList, ChevronRight } from "lucide-react";
 
 interface DoctorPatientListProps {
   refreshTrigger?: number;
@@ -17,8 +18,11 @@ export function DoctorPatientList({ refreshTrigger }: DoctorPatientListProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const isFetchingRef = useRef(false);
 
   const loadPatients = useCallback(async () => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -32,6 +36,7 @@ export function DoctorPatientList({ refreshTrigger }: DoctorPatientListProps) {
       setError(err instanceof Error ? err.message : "Failed to load patients");
     } finally {
       setLoading(false);
+      isFetchingRef.current = false;
     }
   }, []);
 
@@ -143,9 +148,17 @@ export function DoctorPatientList({ refreshTrigger }: DoctorPatientListProps) {
                   <span className="font-mono text-xs text-muted-foreground">
                     ID: {patient.patientId}
                   </span>
+                  {patient.hasActivePrescription && (
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <ClipboardList className="h-3 w-3 text-teal-400" />
+                      <span className="text-[11px] text-teal-300 font-medium">
+                        {patient.activePrescriptionTitle || "Active Plan Prescribed"}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-6 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1.5" title="Assigned Date">
                     <Calendar className="h-3.5 w-3.5" />
                     <span>
@@ -158,6 +171,30 @@ export function DoctorPatientList({ refreshTrigger }: DoctorPatientListProps) {
                     <span>
                       {patient.totalSessions} session{patient.totalSessions === 1 ? "" : "s"}
                     </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs h-8 border-teal-500/40 hover:bg-teal-500/10 text-teal-300"
+                      asChild
+                    >
+                      <Link href={`/doctor/patients/${patient.patientId}`}>
+                        View Chart
+                        <ChevronRight className="ml-1 h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs h-8 text-muted-foreground hover:text-foreground"
+                      asChild
+                    >
+                      <Link href={`/doctor/prescriptions/new?patientId=${patient.patientId}`}>
+                        Prescribe
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               </div>

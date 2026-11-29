@@ -1,13 +1,19 @@
 import { create } from "zustand";
 import { ExerciseConfig, RepState } from "@/types/exercise";
 import { DEFAULT_EXERCISE_ID, FALLBACK_EXERCISES } from "@/config/exercises";
-import { fetchExercises } from "@/lib/supabase/exercises";
+import { fetchPatientPrescribedExercises, PrescribedExerciseDetail } from "@/lib/supabase/patient-exercises";
 
 interface SessionState {
-  /** The full catalog, fetched from Supabase (falls back to FALLBACK_EXERCISES). */
+  /** Clinician-assigned exercises only. Unprescribed catalog items are excluded. */
   exercises: ExerciseConfig[];
   exercisesLoading: boolean;
   exercise: ExerciseConfig;
+  hasPlan: boolean;
+  isActivated: boolean;
+  clinicName?: string;
+  prescriptionMessage?: string;
+  activeProgramId: string | null;
+  activeProgramExerciseId: string | null;
 
   reps: number;
   fsmState: RepState;
@@ -37,9 +43,15 @@ const initialExercise =
   FALLBACK_EXERCISES.find((e) => e.id === DEFAULT_EXERCISE_ID) ?? FALLBACK_EXERCISES[0];
 
 export const useSessionStore = create<SessionState>((set, get) => ({
-  exercises: FALLBACK_EXERCISES,
+  exercises: [],
   exercisesLoading: false,
   exercise: initialExercise,
+  hasPlan: false,
+  isActivated: false,
+  clinicName: undefined,
+  prescriptionMessage: undefined,
+  activeProgramId: null,
+  activeProgramExerciseId: null,
 
   reps: 0,
   fsmState: "ready",
@@ -55,23 +67,46 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (get().exercisesLoading) return;
     set({ exercisesLoading: true });
 
-    const exercises = await fetchExercises();
-    const currentId = get().exercise.id;
-    const stillExists = exercises.find((e) => e.id === currentId);
+    const result = await fetchPatientPrescribedExercises();
 
-    set({
-      exercises,
-      exercisesLoading: false,
-      // Keep the current selection if it still exists in the fetched catalog,
-      // otherwise fall back to the first exercise in the fetched list.
-      exercise: stillExists ?? exercises[0] ?? initialExercise,
-    });
+    if (result.hasPlan && result.assignedExercises.length > 0) {
+      const currentId = get().exercise?.id;
+      const matched = result.assignedExercises.find((e) => e.id === currentId) ?? result.assignedExercises[0];
+
+      set({
+        exercises: result.assignedExercises,
+        exercisesLoading: false,
+        exercise: matched,
+        hasPlan: true,
+        isActivated: result.isActivated,
+        clinicName: result.clinicName,
+        prescriptionMessage: undefined,
+        activeProgramId: result.program?.id ?? null,
+        activeProgramExerciseId: matched.programExerciseId ?? null,
+      });
+    } else {
+      set({
+        exercises: [],
+        exercisesLoading: false,
+        hasPlan: false,
+        isActivated: result.isActivated,
+        clinicName: result.clinicName,
+        prescriptionMessage: result.message || "Your clinician has not assigned exercises yet.",
+        activeProgramId: null,
+        activeProgramExerciseId: null,
+      });
+    }
   },
 
   setExercise: (exerciseId) => {
     const exercise = get().exercises.find((e) => e.id === exerciseId);
     if (!exercise) return;
-    set({ exercise });
+    const programExercise = exercise as PrescribedExerciseDetail;
+    set({
+      exercise,
+      activeProgramExerciseId: programExercise.programExerciseId ?? null,
+      activeProgramId: programExercise.programId ?? get().activeProgramId,
+    });
     get().resetSession();
   },
 

@@ -23,15 +23,26 @@ function last14Days(calendarDays: { date: string; totalReps: number }[]): Point[
   return points;
 }
 
-export function WeeklyActivityChart() {
-  const [data, setData] = useState<Point[] | null>(null);
+interface WeeklyActivityChartProps {
+  calendarDays?: { date: string; totalReps: number }[] | null;
+  loading?: boolean;
+}
 
+export function WeeklyActivityChart({ calendarDays, loading }: WeeklyActivityChartProps = {}) {
+  const [internalData, setInternalData] = useState<Point[] | null>(null);
+
+  // If calendarDays prop is provided by parent (ProfilePage), normalize directly without separate fetch
+  // Otherwise, fallback to self-fetching for isolated usage
   useEffect(() => {
+    if (calendarDays !== undefined) return;
     fetch("/api/calendar")
       .then((res) => res.json())
-      .then((json) => setData(last14Days(json.days ?? [])))
-      .catch(() => setData([]));
-  }, []);
+      .then((json) => setInternalData(last14Days(json.days ?? [])))
+      .catch(() => setInternalData([]));
+  }, [calendarDays]);
+
+  const data = calendarDays !== undefined ? (calendarDays ? last14Days(calendarDays) : null) : internalData;
+  const isLoading = loading ?? !data;
 
   return (
     <Card>
@@ -39,7 +50,7 @@ export function WeeklyActivityChart() {
         <CardTitle className="text-base">Last 14 days</CardTitle>
       </CardHeader>
       <CardContent className="h-56">
-        {!data ? (
+        {isLoading || !data ? (
           <div className="h-full w-full animate-pulse rounded-md bg-muted" />
         ) : (
           <ResponsiveContainer width="100%" height="100%">

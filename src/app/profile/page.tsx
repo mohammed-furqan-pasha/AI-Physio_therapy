@@ -2,20 +2,20 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { fetchProfileDetails } from "@/lib/supabase/profile";
 import { fetchProfileFullStats } from "@/lib/supabase/session-stats";
 import { levelProgress } from "@/lib/gamification/xp";
-import { ProfileStats, GuardianInfo } from "@/types/gamification";
+import { ProfileStats, GuardianInfo, CalendarDay } from "@/types/gamification";
 import { ProfileFullStats } from "@/types/profile-stats";
 import { ActivityHeatmap } from "@/components/profile/activity-heatmap";
 import { StatsGrid } from "@/components/profile/stats-grid";
-import { WeeklyActivityChart } from "@/components/profile/weekly-activity-chart";
 import { ExerciseBreakdown } from "@/components/profile/exercise-breakdown";
 import { PainRangeBreakdown } from "@/components/profile/pain-range-breakdown";
 import { RecentSessionsList } from "@/components/profile/recent-sessions-list";
 import { GuardianCareCard } from "@/components/profile/guardian-care-card";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   AlertCircle,
@@ -28,9 +28,32 @@ import {
   Zap,
 } from "lucide-react";
 
+// Code-split Recharts bundle to prevent 2200+ modules from blocking initial compilation
+const WeeklyActivityChart = dynamic(
+  () =>
+    import("@/components/profile/weekly-activity-chart").then(
+      (mod) => mod.WeeklyActivityChart
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Last 14 days</CardTitle>
+        </CardHeader>
+        <CardContent className="h-56">
+          <div className="h-full w-full animate-pulse rounded-md bg-muted" />
+        </CardContent>
+      </Card>
+    ),
+  }
+);
+
 export default function ProfilePage() {
   const [profile, setProfile] = useState<ProfileStats | null>(null);
   const [stats, setStats] = useState<ProfileFullStats | null>(null);
+  const [calendarDays, setCalendarDays] = useState<CalendarDay[] | null>(null);
+  const [calendarLoading, setCalendarLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [errorDetails, setErrorDetails] = useState<{
     message: string;
@@ -39,14 +62,20 @@ export default function ProfilePage() {
 
   const loadProfileData = useCallback(async () => {
     setLoading(true);
+    setCalendarLoading(true);
     setErrorDetails(null);
     try {
-      const [profileResult, statsResult] = await Promise.all([
+      // TASK 003.5: Consolidate calendar fetch with profile data to eliminate duplicate network calls
+      const [profileResult, statsResult, calendarRes] = await Promise.all([
         fetchProfileDetails(),
         fetchProfileFullStats().catch((err) => {
           console.warn("Could not load session stats:", err);
           return null;
         }),
+        fetch("/api/calendar")
+          .then((res) => (res.ok ? res.json() : { days: [] }))
+          .then((data) => data.days ?? [])
+          .catch(() => []),
       ]);
 
       if (profileResult.error || !profileResult.profile) {
@@ -60,6 +89,8 @@ export default function ProfilePage() {
         setProfile(profileResult.profile);
       }
       setStats(statsResult);
+      setCalendarDays(calendarRes);
+      setCalendarLoading(false);
     } catch (err) {
       setErrorDetails({
         message:
@@ -128,7 +159,7 @@ export default function ProfilePage() {
 
           {stats && <StatsGrid stats={stats} />}
 
-          <WeeklyActivityChart />
+          <WeeklyActivityChart calendarDays={calendarDays} loading={calendarLoading} />
 
           {stats && stats.totalSessions === 0 && (
             <Card className="border-dashed bg-muted/20">
@@ -167,7 +198,7 @@ export default function ProfilePage() {
           <Card>
             <CardContent className="p-6">
               <p className="mb-4 text-base font-semibold">Activity — last 365 days</p>
-              <ActivityHeatmap />
+              <ActivityHeatmap calendarDays={calendarDays} loading={calendarLoading} />
             </CardContent>
           </Card>
         </div>

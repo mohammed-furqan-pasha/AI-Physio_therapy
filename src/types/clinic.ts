@@ -65,6 +65,8 @@ export interface DoctorPatientSummary {
   status: "active" | "discharged" | "inactive";
   totalSessions: number;
   lastSessionDate?: string | null;
+  hasActivePrescription?: boolean;
+  activePrescriptionTitle?: string | null;
 }
 
 export interface UserClinicContext {

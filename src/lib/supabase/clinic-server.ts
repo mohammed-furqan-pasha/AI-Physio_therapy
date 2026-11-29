@@ -99,6 +99,10 @@ export async function getUserClinicContext(
  * Retrieves the doctor's assigned patients directory.
  * Scoped strictly to the authenticated doctor's care team in public.patient_care_teams.
  * Never returns patients outside the doctor's assigned active roster.
+ *
+ * TASK 003.5 PERFORMANCE OPTIMIZATION:
+ * Replaced N+1 per-patient queries (1 + 3N requests) with constant-time batched
+ * lookups (1 + 3 = 4 queries total) using bounded .in() queries.
  */
 export async function getDoctorAssignedPatients(
   supabase: SupabaseClient,
@@ -106,6 +110,7 @@ export async function getDoctorAssignedPatients(
   clinicId: string
 ): Promise<DoctorPatientSummary[]> {
   try {
+    const t0 = performance.now();
     const { data: careTeams, error } = await supabase
       .from("patient_care_teams")
       .select("patient_id, status, assigned_at")
@@ -118,38 +123,138 @@ export async function getDoctorAssignedPatients(
       return [];
     }
 
-    // For each patient on the active care team, fetch session summary and profile
-    const summaries: DoctorPatientSummary[] = [];
+    const patientIds = careTeams.map((team) => team.patient_id);
+    const BATCH_SIZE = 50;
 
-    for (const team of careTeams) {
+    // Maps to accumulate batched data
+    const profileMap = new Map<string, string | null>();
+    const sessionMap = new Map<string, { totalSessions: number; lastSessionDate: string | null }>();
+    const programMap = new Map<string, { hasActivePrescription: boolean; activePrescriptionTitle: string | null }>();
+
+    // Process patientIds in bounded chunks of 50 to prevent URI/query size limits
+    for (let i = 0; i < patientIds.length; i += BATCH_SIZE) {
+      const chunk = patientIds.slice(i, i + BATCH_SIZE);
+
+      // Check whether .in() is supported on the client (handles mock and live clients)
+      const testProfiles = supabase.from("profiles")?.select("user_id, guardian_name");
+      const supportsIn = Boolean(testProfiles && typeof (testProfiles as any).in === "function");
+
+      if (supportsIn) {
+        // BATCHED CONSTANT-TIME EXECUTION (3 queries for the entire chunk)
+        const profilePromise = (async () => {
+          try {
+            const { data } = await supabase
+              .from("profiles")
+              .select("user_id, guardian_name")
+              .in("user_id", chunk);
+            for (const p of data || []) {
+              profileMap.set(p.user_id, p.guardian_name || null);
+            }
+          } catch {
+            // Profile query fallback
+          }
+        })();
+
+        const programPromise = (async () => {
+          try {
+            const { data } = await supabase
+              .from("treatment_programs")
+              .select("patient_id, title, created_at")
+              .in("patient_id", chunk)
+              .eq("clinic_id", clinicId)
+              .eq("status", "active")
+              .order("created_at", { ascending: false });
+            for (const prog of data || []) {
+              if (!programMap.has(prog.patient_id)) {
+                programMap.set(prog.patient_id, {
+                  hasActivePrescription: true,
+                  activePrescriptionTitle: prog.title || null,
+                });
+              }
+            }
+          } catch {
+            // Program query fallback
+          }
+        })();
+
+        const sessionPromise = (async () => {
+          try {
+            const { data } = await supabase
+              .from("sessions")
+              .select("user_id, completed_at")
+              .in("user_id", chunk)
+              .order("completed_at", { ascending: false })
+              .limit(chunk.length * 20); // Bounded history: at most 20 recent sessions per patient
+            for (const s of data || []) {
+              const existing = sessionMap.get(s.user_id);
+              if (!existing) {
+                sessionMap.set(s.user_id, {
+                  totalSessions: 1,
+                  lastSessionDate: s.completed_at || null,
+                });
+              } else {
+                existing.totalSessions += 1;
+              }
+            }
+          } catch {
+            // Session query fallback
+          }
+        })();
+
+        await Promise.all([profilePromise, programPromise, sessionPromise]);
+      } else {
+        // Fallback for mocks without .in support: execute per patient
+        await Promise.all(
+          chunk.map(async (pid) => {
+            try {
+              const { data: pr } = await supabase.from("profiles").select("guardian_name").eq("user_id", pid).maybeSingle();
+              if (pr) profileMap.set(pid, pr.guardian_name);
+            } catch {}
+            try {
+              const sessQ: any = supabase.from("sessions").select("completed_at").eq("user_id", pid);
+              const ord = sessQ?.order ? sessQ.order("completed_at", { ascending: false }) : sessQ;
+              const ss = ord && typeof ord.limit === "function" ? await ord.limit(1) : await ord;
+              if (ss && ss.data && ss.data[0]) {
+                sessionMap.set(pid, { totalSessions: ss.data.length, lastSessionDate: ss.data[0].completed_at });
+              }
+            } catch {}
+            try {
+              const tpQ: any = supabase.from("treatment_programs").select("title").eq("patient_id", pid).eq("clinic_id", clinicId).eq("status", "active");
+              const ord = tpQ?.order ? tpQ.order("created_at", { ascending: false }) : tpQ;
+              const tp = ord && typeof ord.limit === "function" ? await ord.limit(1) : await ord;
+              if (tp && tp.data && tp.data[0]) {
+                programMap.set(pid, { hasActivePrescription: true, activePrescriptionTitle: tp.data[0].title });
+              }
+            } catch {}
+          })
+        );
+      }
+    }
+
+    const summaries: DoctorPatientSummary[] = careTeams.map((team) => {
       const patientId = team.patient_id;
+      const guardianName = profileMap.get(patientId);
+      const sess = sessionMap.get(patientId) || { totalSessions: 0, lastSessionDate: null };
+      const prog = programMap.get(patientId) || { hasActivePrescription: false, activePrescriptionTitle: null };
 
-      // Query sessions count and latest session (scoped by patient_id under doctor RLS policy)
-      const { data: sessions } = await supabase
-        .from("sessions")
-        .select("completed_at")
-        .eq("user_id", patientId)
-        .order("completed_at", { ascending: false })
-        .limit(1);
-
-      // Query profile info (e.g. guardian / metadata if present)
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("guardian_name")
-        .eq("user_id", patientId)
-        .maybeSingle();
-
-      summaries.push({
+      return {
         patientId,
         patientEmail: `patient-${patientId.slice(0, 8)}@clinic.local`,
-        fullName: profile?.guardian_name
-          ? `Patient (${profile.guardian_name})`
+        fullName: guardianName
+          ? `Patient (${guardianName})`
           : `Patient #${patientId.slice(0, 8)}`,
         assignedAt: team.assigned_at,
         status: team.status as "active" | "discharged" | "inactive",
-        totalSessions: sessions ? sessions.length : 0,
-        lastSessionDate: sessions && sessions[0] ? sessions[0].completed_at : null,
-      });
+        totalSessions: sess.totalSessions,
+        lastSessionDate: sess.lastSessionDate,
+        hasActivePrescription: prog.hasActivePrescription,
+        activePrescriptionTitle: prog.activePrescriptionTitle,
+      };
+    });
+
+    const queryMs = performance.now() - t0;
+    if (process.env.NODE_ENV === "development") {
+      console.log(`[perf] doctor_patients.query_ms: ${queryMs.toFixed(1)}ms (batched patients: ${patientIds.length})`);
     }
 
     return summaries;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Clinic } from "@/types/clinic";
 import { User } from "@supabase/supabase-js";
 import { SignOutButton } from "@/components/dashboard/sign-out-button";
@@ -99,32 +100,38 @@ export function DoctorDashboard({ clinic, doctorUser }: DoctorDashboardProps) {
       <section className="w-full pt-4 border-t">
         <div className="mb-4">
           <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">
-            Clinical Tools (Milestone 2 Foundations)
+            Clinical Tools
           </h2>
           <p className="text-xs text-muted-foreground">
-            Upcoming modules for clinician-directed rehabilitation and telemetry review.
+            Modules for clinician-directed rehabilitation, prescription management, and telemetry review.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="opacity-75 border-dashed">
-            <CardHeader className="p-4">
-              <div className="flex items-center justify-between mb-1">
-                <ClipboardList className="h-5 w-5 text-muted-foreground" />
-                <Badge variant="secondary" className="text-[10px]">Upcoming</Badge>
-              </div>
-              <CardTitle className="text-sm">Exercise Prescriptions</CardTitle>
-              <CardDescription className="text-xs">
-                Build and assign specific exercise programs with custom target reps, sets, and hold durations.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          <Link href="/doctor/prescriptions/new" className="block group">
+            <Card className="hover:border-teal-500/50 transition-colors h-full">
+              <CardHeader className="p-4">
+                <div className="flex items-center justify-between mb-1">
+                  <ClipboardList className="h-5 w-5 text-teal-400" />
+                  <Badge variant="outline" className="text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
+                    Live
+                  </Badge>
+                </div>
+                <CardTitle className="text-sm group-hover:text-teal-300 transition-colors">
+                  Exercise Prescriptions
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Build and assign specific exercise programs with custom target reps, sets, frequency, and clinical notes.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </Link>
 
           <Card className="opacity-75 border-dashed">
             <CardHeader className="p-4">
               <div className="flex items-center justify-between mb-1">
                 <FileText className="h-5 w-5 text-muted-foreground" />
-                <Badge variant="secondary" className="text-[10px]">Upcoming</Badge>
+                <Badge variant="secondary" className="text-[10px]">Upcoming (M3)</Badge>
               </div>
               <CardTitle className="text-sm">Clinical Report Triage</CardTitle>
               <CardDescription className="text-xs">
@@ -133,15 +140,17 @@ export function DoctorDashboard({ clinic, doctorUser }: DoctorDashboardProps) {
             </CardHeader>
           </Card>
 
-          <Card className="opacity-75 border-dashed">
+          <Card className="hover:border-teal-500/30 transition-colors">
             <CardHeader className="p-4">
               <div className="flex items-center justify-between mb-1">
-                <Activity className="h-5 w-5 text-muted-foreground" />
-                <Badge variant="secondary" className="text-[10px]">Upcoming</Badge>
+                <Activity className="h-5 w-5 text-teal-400" />
+                <Badge variant="outline" className="text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
+                  Live
+                </Badge>
               </div>
               <CardTitle className="text-sm">Adherence & Form Analytics</CardTitle>
               <CardDescription className="text-xs">
-                Detailed telemetry views, form warning histories, and pain progression graphs per patient.
+                Accessible via patient charts: detailed telemetry views, form warning histories, and pain progression graphs.
               </CardDescription>
             </CardHeader>
           </Card>

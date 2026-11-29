@@ -33,3 +33,8 @@ export async function fetchExercises(): Promise<ExerciseConfig[]> {
     return FALLBACK_EXERCISES;
   }
 }
+
+/**
+ * Explicit alias for clinicians to query the full exercise catalog when building prescriptions.
+ */
+export const fetchAllCatalogExercises = fetchExercises;

@@ -10,6 +10,7 @@ export interface AuthenticatedDoctorContext {
 export interface AuthenticatedPatientContext {
   user: User;
   clinicId: string | null;
+  clinicName?: string | null;
   patientId: string;
   isActivated: boolean;
 }
@@ -100,10 +101,16 @@ export async function requirePatient(
   | { authorized: true; context: AuthenticatedPatientContext }
   | { authorized: false; response: NextResponse }
 > {
+  const tAuthStart = performance.now();
   const {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
+  const authMs = performance.now() - tAuthStart;
+
+  if (process.env.NODE_ENV === "development") {
+    console.log(`[perf] patient_plan.auth_ms: ${authMs.toFixed(1)}ms`);
+  }
 
   if (authError || !user) {
     return {
@@ -112,11 +119,17 @@ export async function requirePatient(
     };
   }
 
+  const tMemberStart = performance.now();
   const { data: membership } = await supabase
     .from("clinic_memberships")
-    .select("clinic_id, role, status")
+    .select("clinic_id, role, status, clinics(name)")
     .eq("user_id", user.id)
     .maybeSingle();
+  const memberMs = performance.now() - tMemberStart;
+
+  if (process.env.NODE_ENV === "development") {
+    console.log(`[perf] patient_plan.membership_ms: ${memberMs.toFixed(1)}ms`);
+  }
 
   // Clinicians cannot act as patients
   if (membership?.role === "doctor" && membership.status === "active") {
@@ -129,11 +142,16 @@ export async function requirePatient(
     };
   }
 
+  const clinicData = Array.isArray((membership as any)?.clinics)
+    ? (membership as any).clinics[0]
+    : (membership as any)?.clinics;
+
   return {
     authorized: true,
     context: {
       user,
       clinicId: membership?.clinic_id ?? null,
+      clinicName: clinicData?.name ?? null,
       patientId: user.id,
       isActivated: membership?.role === "patient" && membership?.status === "active",
     },

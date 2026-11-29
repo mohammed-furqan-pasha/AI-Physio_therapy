@@ -18,6 +18,8 @@ export function FinishSessionButton() {
   const [result, setResult] = useState<FinishSessionResult | null>(null);
 
   const exercise = useSessionStore((s) => s.exercise);
+  const activeProgramId = useSessionStore((s) => s.activeProgramId);
+  const activeProgramExerciseId = useSessionStore((s) => s.activeProgramExerciseId);
   const reps = useSessionStore((s) => s.reps);
   const maxAngleThisSession = useSessionStore((s) => s.maxAngleThisSession);
   const sessionStartedAt = useSessionStore((s) => s.sessionStartedAt);
@@ -41,9 +43,11 @@ export function FinishSessionButton() {
     const durationSeconds = Math.round((Date.now() - sessionStartedAt) / 1000);
     const { repsPerMinute, paceCategory, setCount } = analyzePace(repTimestamps, durationSeconds);
 
-    const payload: SessionSummaryPayload = {
+    const payload: SessionSummaryPayload & { programId?: string | null; programExerciseId?: string | null } = {
       exerciseId: exercise.id,
       exerciseName: exercise.name,
+      programId: activeProgramId ?? (exercise as any).programId ?? null,
+      programExerciseId: activeProgramExerciseId ?? (exercise as any).programExerciseId ?? null,
       totalReps: reps,
       durationSeconds,
       maxAngle: maxAngleThisSession,

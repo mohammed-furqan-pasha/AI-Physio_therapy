@@ -5,6 +5,7 @@ import { evaluateStreak } from "@/lib/gamification/streak";
 import { calculateLevel, calculateSessionXp } from "@/lib/gamification/xp";
 import { SessionSummaryPayload } from "@/types/session";
 import { FinishSessionResult } from "@/types/gamification";
+import { verifySessionPrescriptionAuthorization } from "@/lib/supabase/prescription-auth";
 
 /**
  * The ONLY database write in the live-session flow. Fires once, when the
@@ -64,12 +65,38 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const tAuthStart = performance.now();
+
+  // TASK 003.5: Run authorization verification concurrently with profile read
+  // (Zero unauthorized writes: profile read is read-only when profile exists, and authorization check is strictly enforced before any session insert)
+  const [prescriptionAuth, profile] = await Promise.all([
+    verifySessionPrescriptionAuthorization(
+      supabase,
+      user.id,
+      exerciseId,
+      (payload as any).programId,
+      (payload as any).programExerciseId
+    ),
+    getOrCreateProfile(supabase, user.id),
+  ]);
+
+  const authMs = performance.now() - tAuthStart;
+  if (process.env.NODE_ENV === "development") {
+    console.log(`[perf] session.auth_and_profile_ms: ${authMs.toFixed(1)}ms`);
+  }
+
+  if (!prescriptionAuth.authorized) {
+    return NextResponse.json(
+      { error: prescriptionAuth.error || "Forbidden: Exercise is not prescribed in an active treatment plan" },
+      { status: prescriptionAuth.statusCode }
+    );
+  }
+
   try {
     // Server date is the source of truth for streak evaluation, per spec —
     // never trust a client-supplied date for this comparison.
     const todayISODate = new Date().toISOString().slice(0, 10);
-
-    const profile = await getOrCreateProfile(supabase, user.id);
+    const tWriteStart = performance.now();
 
     const { newStreak, newLongestStreak, isNewStreakDay } = evaluateStreak(
       profile.lastSessionDate,
@@ -83,27 +110,53 @@ export async function POST(request: NextRequest) {
     const newLevel = calculateLevel(newXpTotal);
     const leveledUp = newLevel > profile.level;
 
-    const { data: sessionRow, error: sessionError } = await supabase
+    const sessionInsertPayload: Record<string, any> = {
+      user_id: user.id,
+      exercise_id: exerciseId,
+      exercise_name: exerciseName,
+      total_reps: totalReps,
+      duration_seconds: durationSeconds,
+      max_angle: maxAngle,
+      form_warnings_encountered: formWarningsEncountered ?? [],
+      completed_at: completedAt,
+      pain_level: painLevel,
+      set_count: setCount,
+      reps_per_minute: repsPerMinute,
+      pace_category: paceCategory,
+      xp_earned: xpEarned,
+      program_id: prescriptionAuth.programId ?? null,
+      program_exercise_id: prescriptionAuth.programExerciseId ?? null,
+    };
+
+    let sessionRow: any = null;
+    const { data: insertedData, error: sessionError } = await supabase
       .from("sessions")
-      .insert({
-        user_id: user.id,
-        exercise_id: exerciseId,
-        exercise_name: exerciseName,
-        total_reps: totalReps,
-        duration_seconds: durationSeconds,
-        max_angle: maxAngle,
-        form_warnings_encountered: formWarningsEncountered ?? [],
-        completed_at: completedAt,
-        pain_level: painLevel,
-        set_count: setCount,
-        reps_per_minute: repsPerMinute,
-        pace_category: paceCategory,
-        xp_earned: xpEarned,
-      })
+      .insert(sessionInsertPayload)
       .select()
       .single();
 
-    if (sessionError) throw sessionError;
+    if (sessionError) {
+      // If error is caused by missing program_id column in un-migrated DB, fallback without columns
+      if (
+        sessionError.code === "42703" ||
+        sessionError.message?.includes("program_id") ||
+        sessionError.message?.includes("program_exercise_id")
+      ) {
+        delete sessionInsertPayload.program_id;
+        delete sessionInsertPayload.program_exercise_id;
+        const { data: retryData, error: retryError } = await supabase
+          .from("sessions")
+          .insert(sessionInsertPayload)
+          .select()
+          .single();
+        if (retryError) throw retryError;
+        sessionRow = retryData;
+      } else {
+        throw sessionError;
+      }
+    } else {
+      sessionRow = insertedData;
+    }
 
     await updateProfile(supabase, user.id, {
       xpTotal: newXpTotal,
@@ -112,6 +165,11 @@ export async function POST(request: NextRequest) {
       lastSessionDate: todayISODate,
       level: newLevel,
     });
+
+    const writeMs = performance.now() - tWriteStart;
+    if (process.env.NODE_ENV === "development") {
+      console.log(`[perf] session.write_ms: ${writeMs.toFixed(1)}ms`);
+    }
 
     const result: FinishSessionResult = {
       session: {

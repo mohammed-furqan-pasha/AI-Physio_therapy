@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePeerHost } from "@/lib/peer/use-peer-host";
 import { useLocalCamera } from "@/lib/peer/use-local-camera";
@@ -12,7 +12,7 @@ import { ExerciseSelector } from "@/components/session/exercise-selector";
 import { useSessionStore } from "@/store/session-store";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft, Webcam } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ShieldAlert, Webcam } from "lucide-react";
 
 export default function SessionPage() {
   // useSearchParams requires a Suspense boundary in the App Router.
@@ -26,6 +26,7 @@ export default function SessionPage() {
 function SessionPageInner() {
   const searchParams = useSearchParams();
   const preselectedExerciseId = searchParams.get("exercise");
+  const [unauthorizedDirectUrl, setUnauthorizedDirectUrl] = useState<string | null>(null);
 
   const { peerId, status, remoteStream, error } = usePeerHost();
   const { localStream, error: localCameraError, starting: startingLocalCamera, start: startLocalCamera, stop: stopLocalCamera } = useLocalCamera();
@@ -36,12 +37,12 @@ function SessionPageInner() {
   const loadExercises = useSessionStore((s) => s.loadExercises);
   const setExercise = useSessionStore((s) => s.setExercise);
   const exercises = useSessionStore((s) => s.exercises);
+  const exercisesLoading = useSessionStore((s) => s.exercisesLoading);
+  const hasPlan = useSessionStore((s) => s.hasPlan);
   const exercise = useSessionStore((s) => s.exercise);
 
   useEffect(() => {
-    // Kick off the exercise catalog fetch as early as possible (while
-    // waiting for the phone to connect) so it's ready by the time the
-    // user reaches the exercise picker.
+    // Kick off prescribed exercise loading
     loadExercises();
     return () => {
       resetSession();
@@ -51,13 +52,17 @@ function SessionPageInner() {
   }, []);
 
   useEffect(() => {
-    // If the user arrived via a report's "Try it" link (/session?exercise=<id>),
-    // preselect that exercise once the catalog has loaded.
-    if (!preselectedExerciseId) return;
-    if (exercises.some((e) => e.id === preselectedExerciseId)) {
+    // Direct URL authorization protection
+    if (!preselectedExerciseId || exercisesLoading) return;
+
+    const isAssigned = exercises.some((e) => e.id === preselectedExerciseId);
+    if (isAssigned) {
       setExercise(preselectedExerciseId);
+      setUnauthorizedDirectUrl(null);
+    } else {
+      setUnauthorizedDirectUrl(preselectedExerciseId);
     }
-  }, [preselectedExerciseId, exercises, setExercise]);
+  }, [preselectedExerciseId, exercises, exercisesLoading, setExercise]);
 
   const activeStream = localStream ?? remoteStream;
   const isPeerConnected = status === "connected" && !!remoteStream;
@@ -74,6 +79,20 @@ function SessionPageInner() {
         </Button>
         {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
+
+      {/* Direct URL authorization warning banner */}
+      {unauthorizedDirectUrl && (
+        <div className="w-full max-w-3xl rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-destructive flex items-start gap-3">
+          <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" />
+          <div className="flex flex-col gap-1 text-xs">
+            <span className="font-semibold text-sm">Unauthorized Exercise Access</span>
+            <p>
+              The exercise &quot;{unauthorizedDirectUrl}&quot; requested via URL parameter is not prescribed in your active clinical treatment plan.
+              You may only execute exercises authorized by your treating clinician.
+            </p>
+          </div>
+        </div>
+      )}
 
       {!isConnected ? (
         <div className="flex flex-col items-center gap-6">
@@ -110,9 +129,15 @@ function SessionPageInner() {
             {!isSessionActive && (
               <div className="flex flex-col items-center gap-4 landscape:items-stretch">
                 <ExerciseSelector />
-                <Button size="lg" onClick={startSession}>
-                  Start Tracking
-                </Button>
+                {exercises.length > 0 ? (
+                  <Button size="lg" onClick={startSession}>
+                    Start Tracking
+                  </Button>
+                ) : (
+                  <Button size="lg" variant="secondary" disabled>
+                    Prescription Required
+                  </Button>
+                )}
               </div>
             )}
             <RepCounterHud />
