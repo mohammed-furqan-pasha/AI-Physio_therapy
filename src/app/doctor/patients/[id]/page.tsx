@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireDoctor } from "@/lib/supabase/clinic-auth";
 import { getDoctorPatientDetail } from "@/lib/supabase/prescription-server";
 import { PatientDetail } from "@/components/doctor/patient-detail";
+import { PatientMedicalRecords } from "@/components/doctor/patient-medical-records";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import Link from "next/link";
@@ -47,8 +48,9 @@ export default async function PatientDetailPage({ params }: PatientDetailPagePro
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center p-6 py-10 max-w-5xl mx-auto w-full">
+    <main className="flex min-h-screen flex-col items-center p-6 py-10 max-w-5xl mx-auto w-full gap-8">
       <PatientDetail initialData={result.data} />
+      <PatientMedicalRecords patientId={patientId} clinicId={clinicId} />
     </main>
   );
 }

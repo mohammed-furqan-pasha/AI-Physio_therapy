@@ -5,6 +5,7 @@ import { getUserClinicContext } from "@/lib/supabase/clinic-server";
 import { DoctorDashboard } from "@/components/dashboard/doctor-dashboard";
 import { PatientActivationCard } from "@/components/dashboard/patient-activation-card";
 import { MyTreatmentPlan } from "@/components/patient/my-treatment-plan";
+import { MedicalRecords } from "@/components/patient/medical-records";
 import { HeroSection } from "@/components/dashboard/hero-section";
 import { HowItWorks } from "@/components/dashboard/how-it-works";
 import { NavCards } from "@/components/dashboard/nav-cards";
@@ -61,6 +62,9 @@ export default async function DashboardPage() {
 
       {/* Clinical Prescription & Assigned Exercises (Milestone 2) */}
       <MyTreatmentPlan />
+
+      {/* Patient Medical Records & Diagnostic Reports (Milestone 3) */}
+      <MedicalRecords />
 
       <NavCards />
 
