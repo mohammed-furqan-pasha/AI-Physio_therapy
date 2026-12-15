@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { DocumentUpload } from "@/components/medical/document-upload";
 import { DocumentPreview } from "@/components/medical/document-preview";
+import { ExtractionDraftDialog } from "@/components/doctor/document-extraction/extraction-draft-dialog";
 import {
   PatientDocument,
   DocumentReviewStatus,
@@ -39,6 +40,7 @@ import {
   MessageSquare,
   Stethoscope,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 
 interface PatientMedicalRecordsProps {
@@ -54,6 +56,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
   const [statusFilter, setStatusFilter] = useState<"all" | DocumentReviewStatus>("all");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<PatientDocument | null>(null);
+  const [extractingDoc, setExtractingDoc] = useState<PatientDocument | null>(null);
 
   // Review Dialog State
   const [reviewingDoc, setReviewingDoc] = useState<PatientDocument | null>(null);
@@ -330,6 +333,16 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
                     <Button
                       variant="outline"
                       size="sm"
+                      onClick={() => setExtractingDoc(doc)}
+                      className="text-xs h-8 px-2.5 border-teal-500/30 text-teal-300 hover:bg-teal-500/10"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 mr-1" />
+                      Extract Exercises with AI
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => handleOpenReview(doc)}
                       className="text-xs h-8 px-2.5 border-teal-500/30 text-teal-300 hover:bg-teal-500/10"
                     >
@@ -464,6 +477,13 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
         document={previewDoc}
         open={Boolean(previewDoc)}
         onClose={() => setPreviewDoc(null)}
+      />
+
+      {/* AI Extraction Draft Dialog */}
+      <ExtractionDraftDialog
+        document={extractingDoc}
+        open={Boolean(extractingDoc)}
+        onClose={() => setExtractingDoc(null)}
       />
     </Card>
   );
