@@ -1,4 +1,21 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 export function BackgroundLayer() {
+  const pathname = usePathname();
+  const isLiveCameraRoute =
+    pathname?.startsWith("/session") || pathname?.startsWith("/connect");
+
+  if (isLiveCameraRoute) {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-background"
+      />
+    );
+  }
+
   return (
     <div
       aria-hidden="true"

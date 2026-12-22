@@ -3,8 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export function HeroSection() {
   return (
-    <Card className="w-full clinical-glass">
-      <CardContent className="flex flex-col gap-3 p-5">
+    <Card className="w-full clinical-glass bento-glow-card">
+      <CardContent className="flex flex-col gap-2.5 p-4">
         <div className="flex w-fit items-center gap-2 rounded-md border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
           <Glasses className="h-3.5 w-3.5" />
           AR Motion Coaching

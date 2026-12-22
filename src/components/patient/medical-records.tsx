@@ -31,6 +31,30 @@ import {
   FolderOpen,
 } from "lucide-react";
 
+let inFlightDocumentsFetch: Promise<PatientDocument[]> | null = null;
+
+async function fetchPatientDocumentsDeduped(forceRefresh = false): Promise<PatientDocument[]> {
+  if (forceRefresh) {
+    inFlightDocumentsFetch = null;
+  } else if (inFlightDocumentsFetch) {
+    return inFlightDocumentsFetch;
+  }
+
+  const requestPromise = (async () => {
+    const res = await fetch("/api/patient/documents");
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error || "Failed to load medical records");
+    }
+    return (json.documents || []) as PatientDocument[];
+  })().finally(() => {
+    inFlightDocumentsFetch = null;
+  });
+
+  inFlightDocumentsFetch = requestPromise;
+  return requestPromise;
+}
+
 export function MedicalRecords() {
   const [documents, setDocuments] = useState<PatientDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,14 +69,8 @@ export function MedicalRecords() {
     setError(null);
 
     try {
-      const res = await fetch("/api/patient/documents");
-      const json = await res.json();
-
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to load medical records");
-      }
-
-      setDocuments(json.documents || []);
+      const docs = await fetchPatientDocumentsDeduped(isRefresh);
+      setDocuments(docs);
     } catch (err: any) {
       setError(err?.message || "Failed to load medical records");
     } finally {
@@ -76,7 +94,7 @@ export function MedicalRecords() {
   };
 
   return (
-    <Card className="w-full">
+    <Card className="w-full bento-glow-card">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
         <div className="flex flex-col gap-1">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">

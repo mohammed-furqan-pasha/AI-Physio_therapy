@@ -20,17 +20,31 @@ export function BentoGlowGrid({
   ...props
 }: BentoGlowGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const cardsRef = useRef<HTMLElement[]>([]);
   const rafRef = useRef<number | null>(null);
   const latestPosRef = useRef<{ x: number; y: number } | null>(null);
 
+  const refreshCardCache = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) {
+      cardsRef.current = [];
+      return;
+    }
+    cardsRef.current = Array.from(
+      container.querySelectorAll<HTMLElement>(".bento-glow-card")
+    );
+  }, []);
+
   const updateCards = useCallback(() => {
     rafRef.current = null;
-    const container = containerRef.current;
     const pos = latestPosRef.current;
-    if (!container || !pos) return;
+    if (!pos) return;
 
-    const cards = container.querySelectorAll<HTMLElement>(".bento-glow-card");
-    cards.forEach((card) => {
+    if (cardsRef.current.length === 0) {
+      refreshCardCache();
+    }
+
+    cardsRef.current.forEach((card) => {
       const rect = card.getBoundingClientRect();
       const localX = pos.x - rect.left;
       const localY = pos.y - rect.top;
@@ -38,7 +52,15 @@ export function BentoGlowGrid({
       card.style.setProperty("--glow-y", `${localY}px`);
       card.style.setProperty("--glow-active", "1");
     });
-  }, []);
+  }, [refreshCardCache]);
+
+  const handlePointerEnter = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === "touch") return;
+      refreshCardCache();
+    },
+    [refreshCardCache]
+  );
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -57,10 +79,7 @@ export function BentoGlowGrid({
       rafRef.current = null;
     }
     latestPosRef.current = null;
-    const container = containerRef.current;
-    if (!container) return;
-    const cards = container.querySelectorAll<HTMLElement>(".bento-glow-card");
-    cards.forEach((card) => {
+    cardsRef.current.forEach((card) => {
       card.style.setProperty("--glow-active", "0");
     });
   }, []);
@@ -70,12 +89,14 @@ export function BentoGlowGrid({
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
       }
+      cardsRef.current = [];
     };
   }, []);
 
   return (
     <div
       ref={containerRef}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className={cn(className)}

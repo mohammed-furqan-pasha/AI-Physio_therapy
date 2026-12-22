@@ -156,27 +156,71 @@ export async function GET() {
     // 4. Select the primary/latest active prescription
     const primaryProgram = validPrograms[0];
 
-    const activeExercises = Array.isArray(primaryProgram.program_exercises)
+    const rawActiveExercises = Array.isArray(primaryProgram.program_exercises)
       ? primaryProgram.program_exercises
           .filter((ex: any) => ex.status === "active")
           .sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0))
-          .map((ex: any) => ({
-            id: ex.id,
-            programId: ex.program_id,
-            exerciseId: ex.exercise_id,
-            targetSets: ex.target_sets,
-            targetRepsPerSet: ex.target_reps_per_set,
-            targetFrequencyPerWeek: ex.target_frequency_per_week,
-            bodySide: ex.body_side,
-            restDurationSeconds: ex.rest_duration_seconds,
-            clinicalNotes: ex.clinical_notes,
-            orderIndex: ex.order_index,
-            status: ex.status,
-            version: ex.version ?? 1,
-            createdAt: ex.created_at,
-            updatedAt: ex.updated_at,
-          }))
       : [];
+
+    const mediaByExerciseId = new Map<
+      string,
+      { url: string | null; type: string | null }
+    >();
+    const exerciseIds = Array.from(
+      new Set(
+        rawActiveExercises
+          .map((ex: any) => ex.exercise_id)
+          .filter((id: unknown): id is string => typeof id === "string" && id.length > 0)
+      )
+    );
+
+    if (exerciseIds.length > 0) {
+      try {
+        const exercisesTable = supabase.from("exercises");
+        if (exercisesTable && typeof exercisesTable.select === "function") {
+          const { data: mediaRows } = await exercisesTable
+            .select("id, tutorial_media_url, tutorial_media_type")
+            .in("id", exerciseIds);
+
+          if (Array.isArray(mediaRows)) {
+            for (const row of mediaRows as Array<{
+              id: string;
+              tutorial_media_url?: string | null;
+              tutorial_media_type?: string | null;
+            }>) {
+              mediaByExerciseId.set(row.id, {
+                url: row.tutorial_media_url ?? null,
+                type: row.tutorial_media_type ?? null,
+              });
+            }
+          }
+        }
+      } catch {
+        // Non-fatal: tutorial media is optional enhancement
+      }
+    }
+
+    const activeExercises = rawActiveExercises.map((ex: any) => {
+      const media = mediaByExerciseId.get(ex.exercise_id);
+      return {
+        id: ex.id,
+        programId: ex.program_id,
+        exerciseId: ex.exercise_id,
+        targetSets: ex.target_sets,
+        targetRepsPerSet: ex.target_reps_per_set,
+        targetFrequencyPerWeek: ex.target_frequency_per_week,
+        bodySide: ex.body_side,
+        restDurationSeconds: ex.rest_duration_seconds,
+        clinicalNotes: ex.clinical_notes,
+        orderIndex: ex.order_index,
+        status: ex.status,
+        version: ex.version ?? 1,
+        createdAt: ex.created_at,
+        updatedAt: ex.updated_at,
+        tutorialMediaUrl: media?.url ?? null,
+        tutorialMediaType: media?.type ?? null,
+      };
+    });
 
     const program = {
       id: primaryProgram.id,

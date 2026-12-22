@@ -11,19 +11,25 @@ interface AssignedExercisesProps {
   exercises: PrescribedExerciseDetail[];
 }
 
+function getAssignedExercisesGridClass(count: number): string {
+  if (count <= 1) return "grid-cols-1";
+  if (count === 2 || count === 4) return "grid-cols-1 sm:grid-cols-2";
+  return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
+}
+
 export function AssignedExercises({ exercises }: AssignedExercisesProps) {
   if (exercises.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed p-8 text-center text-xs text-muted-foreground">
+      <div className="rounded-xl border border-dashed p-8 text-center text-xs text-muted-foreground bento-glow-card">
         No active exercises currently prescribed. Please contact your clinician.
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
+    <div className={`grid ${getAssignedExercisesGridClass(exercises.length)} gap-4 w-full`}>
       {exercises.map((ex) => (
-        <Card key={ex.programExerciseId || ex.id} className="flex flex-col justify-between hover:border-primary/50 transition-colors">
+        <Card key={ex.programExerciseId || ex.id} className="flex flex-col justify-between hover:border-primary/50 transition-colors bento-glow-card">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <Badge variant="default" className="text-[10px] uppercase">

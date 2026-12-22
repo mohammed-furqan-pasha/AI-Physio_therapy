@@ -38,7 +38,7 @@ export function MyTreatmentPlan() {
 
   if (loading) {
     return (
-      <Card className="w-full">
+      <Card className="w-full bento-glow-card">
         <CardContent className="flex items-center justify-center p-8 text-xs text-muted-foreground gap-2">
           <Loader2 className="h-4 w-4 animate-spin text-primary" />
           Loading your prescribed treatment plan...
@@ -50,7 +50,7 @@ export function MyTreatmentPlan() {
   // 1. Recoverable Error State: Never conflate failed queries with empty plans
   if (state?.isError) {
     return (
-      <Card className="w-full border-destructive/40 bg-destructive/5">
+      <Card className="w-full border-destructive/40 bg-destructive/5 bento-glow-card">
         <CardHeader className="text-center p-6">
           <AlertCircle className="mx-auto h-8 w-8 text-destructive mb-2" />
           <CardTitle className="text-base text-destructive">Failed to Load Treatment Plan</CardTitle>
@@ -76,7 +76,7 @@ export function MyTreatmentPlan() {
   // 2. Valid Empty State: Clinician has not assigned a plan yet
   if (!state || !state.hasPlan || !state.program) {
     return (
-      <Card className="w-full border-dashed">
+      <Card className="w-full border-dashed bento-glow-card">
         <CardHeader className="text-center p-6">
           <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground/60 mb-2" />
           <CardTitle className="text-base">No Prescribed Exercises Yet</CardTitle>
@@ -92,7 +92,7 @@ export function MyTreatmentPlan() {
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      <Card className="clinical-glass border-primary/30">
+      <Card className="clinical-glass border-primary/30 bento-glow-card">
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>

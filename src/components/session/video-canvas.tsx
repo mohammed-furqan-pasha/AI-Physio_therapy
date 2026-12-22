@@ -35,6 +35,11 @@ export function VideoCanvas({ stream }: VideoCanvasProps) {
   const exercise = useSessionStore((s) => s.exercise);
   const updateFromFsm = useSessionStore((s) => s.updateFromFsm);
   const isSessionActive = useSessionStore((s) => s.isSessionActive);
+  const isSessionActiveRef = useRef(isSessionActive);
+
+  useEffect(() => {
+    isSessionActiveRef.current = isSessionActive;
+  }, [isSessionActive]);
 
   // (Re)initialize the FSM whenever the selected exercise changes.
   useEffect(() => {
@@ -121,7 +126,7 @@ export function VideoCanvas({ stream }: VideoCanvasProps) {
                   angleEl.innerText = `${primaryAngle.toFixed(0)}°`;
                 }
 
-                if (isSessionActive) {
+                if (isSessionActiveRef.current) {
                   const warningsStr = snapshot.formWarnings.join(",");
                   if (
                     snapshot.state !== lastFsmState ||
@@ -166,7 +171,7 @@ export function VideoCanvas({ stream }: VideoCanvasProps) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stream, exercise, isSessionActive]);
+  }, [stream, exercise]);
 
   return (
     <div className="relative mx-auto h-[70vh] max-h-[70vh] w-full max-w-full overflow-hidden rounded-xl border bg-black landscape:h-[80vh] landscape:max-h-[80vh] landscape:w-auto">

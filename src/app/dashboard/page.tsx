@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getUserClinicContext } from "@/lib/supabase/clinic-server";
 import { AppShell } from "@/components/layout/app-shell";
+import { BentoGlowGrid } from "@/components/layout/bento-glow";
 import { DoctorDashboard } from "@/components/dashboard/doctor-dashboard";
 import { PatientActivationCard } from "@/components/dashboard/patient-activation-card";
 import { MyTreatmentPlan } from "@/components/patient/my-treatment-plan";
@@ -60,7 +61,7 @@ export default async function DashboardPage() {
       clinicName={clinicContext.clinic?.name}
       pageTitle="Rehabilitation Dashboard"
     >
-      <div className="flex flex-col gap-6">
+      <BentoGlowGrid className="flex flex-col gap-6">
         {/* 1. Primary Clinical Priority: Prescribed Treatment Plan */}
         <section aria-label="Prescribed Treatment Plan" className="w-full">
           <MyTreatmentPlan />
@@ -76,18 +77,18 @@ export default async function DashboardPage() {
             <MedicalRecords />
           </div>
 
-          <div className="lg:col-span-4 flex flex-col gap-6">
+          <div className="lg:col-span-4 flex flex-col gap-4">
             <QuickStatsTeaser />
             <HeroSection />
             <HowItWorks />
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" asChild className="flex-1 min-h-[44px]">
+              <Button variant="outline" size="sm" asChild className="flex-1 min-h-[44px] rounded-xl bento-glow-card">
                 <Link href="/report">
                   <FileText className="mr-2 h-4 w-4" />
                   Upload Report
                 </Link>
               </Button>
-              <Button variant="outline" size="sm" asChild className="flex-1 min-h-[44px]">
+              <Button variant="outline" size="sm" asChild className="flex-1 min-h-[44px] rounded-xl bento-glow-card">
                 <Link href="/profile">
                   <UserCircle className="mr-2 h-4 w-4" />
                   My Profile
@@ -96,7 +97,7 @@ export default async function DashboardPage() {
             </div>
           </div>
         </section>
-      </div>
+      </BentoGlowGrid>
     </AppShell>
   );
 }

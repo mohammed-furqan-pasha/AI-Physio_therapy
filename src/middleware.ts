@@ -8,9 +8,9 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except static assets, images, and favicon.
-     * Auth-protected route checks happen inside updateSession().
+     * Match application page routes only; exclude static assets, images,
+     * manifest, backgrounds, icons, and /api/* (which enforce auth/RLS directly).
      */
-    "/((?!_next/static|_next/image|favicon.ico|icons/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest|icons/|backgrounds/|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2)$).*)",
   ],
 };

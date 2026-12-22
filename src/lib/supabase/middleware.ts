@@ -8,9 +8,20 @@ const PROTECTED_PREFIXES = ["/dashboard", "/session", "/connect", "/report", "/p
  * unauthenticated users away from protected routes.
  */
 export async function updateSession(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const isProtected = PROTECTED_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix)
+  );
+  const needsSessionRefresh =
+    isProtected || pathname === "/" || pathname === "/login";
+
   let response = NextResponse.next({
     request: { headers: request.headers },
   });
+
+  if (!needsSessionRefresh) {
+    return response;
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,10 +52,6 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const isProtected = PROTECTED_PREFIXES.some((prefix) =>
-    request.nextUrl.pathname.startsWith(prefix)
-  );
 
   if (!user && isProtected) {
     const redirectUrl = new URL("/login", request.url);

@@ -12,7 +12,7 @@ export function NavCards() {
         href="/session"
         className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
       >
-        <Card className="h-full clinical-glass transition-colors group-hover:border-primary/60 group-hover:bg-elevated/60">
+        <Card className="h-full clinical-glass transition-colors group-hover:border-primary/60 group-hover:bg-elevated/60 bento-glow-card">
           <CardHeader className="p-5">
             <div className="flex items-center justify-between mb-2">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary border border-primary/25">
@@ -34,7 +34,7 @@ export function NavCards() {
         href="/connect"
         className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
       >
-        <Card className="h-full transition-colors group-hover:border-primary/60 group-hover:bg-elevated/60">
+        <Card className="h-full transition-colors group-hover:border-primary/60 group-hover:bg-elevated/60 bento-glow-card">
           <CardHeader className="p-5">
             <div className="flex items-center justify-between mb-2">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-primary border border-border">

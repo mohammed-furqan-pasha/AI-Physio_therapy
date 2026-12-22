@@ -146,13 +146,37 @@ function SessionPageInner() {
             )}
             <RepCounterHud />
             {exercise?.tutorialMediaUrl && (
-              <div className="w-full overflow-hidden rounded-xl border">
-                {exercise.tutorialMediaType === "video" ? (
-                  <video src={exercise.tutorialMediaUrl} autoPlay loop muted playsInline className="w-full" preload="metadata" />
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={exercise.tutorialMediaUrl} alt={`${exercise.name} tutorial`} className="w-full" loading="lazy" decoding="async" />
-                )}
+              <div className="w-full overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                <div className="flex items-center justify-between border-b border-border/60 bg-muted/40 px-3 py-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Form Reference
+                  </span>
+                  <span className="truncate text-xs font-medium text-foreground max-w-[160px]">
+                    {exercise.name}
+                  </span>
+                </div>
+                <div className="flex items-center justify-center bg-black/40 p-2">
+                  {exercise.tutorialMediaType === "video" ? (
+                    <video
+                      src={exercise.tutorialMediaUrl}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="max-h-56 w-full rounded-lg object-contain"
+                      preload="metadata"
+                    />
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={exercise.tutorialMediaUrl}
+                      alt={`${exercise.name} form guide`}
+                      className="max-h-56 w-full rounded-lg object-contain"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                </div>
               </div>
             )}
             {isSessionActive && <FinishSessionButton />}

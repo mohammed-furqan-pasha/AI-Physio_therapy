@@ -115,7 +115,7 @@ export async function fetchPatientPrescribedExercises(
         if (pEx.status !== "active") continue;
 
         const exId = pEx.exerciseId || (pEx as any).exercise_id || "prescribed-exercise";
-        const baseConfig = FALLBACK_EXERCISES.find((e) => e.id === exId) ?? {
+        const baseConfig: ExerciseConfig = FALLBACK_EXERCISES.find((e) => e.id === exId) ?? {
           id: exId,
           name: pEx.exerciseName || exId.replace(/-/g, " "),
           description: "Prescribed clinical movement",
@@ -126,9 +126,27 @@ export async function fetchPatientPrescribedExercises(
           formRules: [],
         };
 
+        const rawMediaUrl =
+          (pEx as any).tutorialMediaUrl ?? (pEx as any).tutorial_media_url;
+        const rawMediaType =
+          (pEx as any).tutorialMediaType ?? (pEx as any).tutorial_media_type;
+        const tutorialMediaUrl =
+          typeof rawMediaUrl === "string" && rawMediaUrl.trim().length > 0
+            ? rawMediaUrl.trim()
+            : baseConfig.tutorialMediaUrl;
+        const tutorialMediaType: ExerciseConfig["tutorialMediaType"] = tutorialMediaUrl
+          ? rawMediaType === "video" || /\.(mp4|webm)(\?|$)/i.test(tutorialMediaUrl)
+            ? "video"
+            : rawMediaType === "image"
+              ? "image"
+              : "gif"
+          : undefined;
+
         assignedExercises.push({
           ...baseConfig,
           name: baseConfig.name,
+          tutorialMediaUrl,
+          tutorialMediaType,
           programExerciseId: pEx.id,
           programId: program.id,
           targetSets: pEx.targetSets ?? 3,
