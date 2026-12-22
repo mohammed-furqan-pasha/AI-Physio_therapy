@@ -76,11 +76,11 @@ export function MedicalRecords() {
   };
 
   return (
-    <Card className="w-full max-w-3xl glass-card">
+    <Card className="w-full">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
         <div className="flex flex-col gap-1">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
-            <FileCheck2 className="h-5 w-5 text-teal-400" />
+            <FileCheck2 className="h-5 w-5 text-primary" />
             Medical Records & Diagnostics
           </CardTitle>
           <CardDescription className="text-xs">
@@ -103,7 +103,7 @@ export function MedicalRecords() {
           <Button
             size="sm"
             onClick={() => setUploadOpen(true)}
-            className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-8"
+            className="text-xs h-9"
           >
             <Upload className="h-3.5 w-3.5 mr-1.5" />
             Upload Record
@@ -121,12 +121,12 @@ export function MedicalRecords() {
 
         {loading ? (
           <div className="flex flex-col items-center justify-center p-8 text-muted-foreground text-xs">
-            <RefreshCw className="h-5 w-5 animate-spin mb-2 text-teal-400" />
+            <RefreshCw className="h-5 w-5 animate-spin mb-2 text-primary" />
             Loading medical records...
           </div>
         ) : documents.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-lg text-center gap-3 bg-muted/5">
-            <div className="h-10 w-10 rounded-full bg-teal-500/10 text-teal-400 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-full bg-primary/15 text-primary flex items-center justify-center">
               <FolderOpen className="h-5 w-5" />
             </div>
             <div>
@@ -141,7 +141,7 @@ export function MedicalRecords() {
               onClick={() => setUploadOpen(true)}
               className="text-xs mt-1"
             >
-              <Upload className="h-3.5 w-3.5 mr-1.5 text-teal-400" />
+              <Upload className="h-3.5 w-3.5 mr-1.5 text-primary" />
               Upload First Medical Record
             </Button>
           </div>
@@ -157,7 +157,7 @@ export function MedicalRecords() {
                   className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border border-border/40 bg-card/40 hover:bg-muted/10 transition-colors gap-3"
                 >
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="h-9 w-9 rounded-md bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="h-9 w-9 rounded-md bg-primary/15 border border-primary/25 text-primary flex items-center justify-center shrink-0 mt-0.5">
                       <FileText className="h-4 w-4" />
                     </div>
                     <div className="flex flex-col min-w-0">
@@ -184,8 +184,8 @@ export function MedicalRecords() {
 
                       {/* Doctor Clinical Review Note Banner */}
                       {latestReview && (
-                        <div className="mt-2 p-2 rounded bg-teal-500/10 border border-teal-500/20 text-[11px] text-foreground">
-                          <span className="font-semibold text-teal-300">Clinician Note: </span>
+                        <div className="mt-2 p-2 rounded-md bg-primary/10 border border-primary/25 text-[11px] text-foreground">
+                          <span className="font-semibold text-primary">Clinician Note: </span>
                           <span>{latestReview.clinical_note}</span>
                         </div>
                       )}
@@ -213,7 +213,7 @@ export function MedicalRecords() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setPreviewDoc(doc)}
-                      className="text-xs h-8 px-2.5 hover:text-teal-400"
+                      className="text-xs h-8 px-2.5 hover:text-primary"
                     >
                       <Eye className="h-3.5 w-3.5 mr-1" />
                       View

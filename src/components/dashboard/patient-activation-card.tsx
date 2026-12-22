@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SignOutButton } from "@/components/dashboard/sign-out-button";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { validatePatientFullName } from "@/lib/supabase/profile";
 import { toast } from "sonner";
 import { AlertCircle, CheckCircle2, KeyRound, Loader2, ShieldAlert } from "lucide-react";
 
@@ -19,6 +21,7 @@ export function PatientActivationCard({
   migrationPending,
 }: PatientActivationCardProps) {
   const router = useRouter();
+  const [fullName, setFullName] = useState("");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -27,6 +30,12 @@ export function PatientActivationCard({
   async function handleActivate(e: React.FormEvent) {
     e.preventDefault();
     const formattedCode = code.trim().toUpperCase();
+    const nameCheck = validatePatientFullName(fullName);
+
+    if (!nameCheck.valid || !nameCheck.normalized) {
+      setErrorMessage(nameCheck.error || "Please enter your full name.");
+      return;
+    }
 
     if (!formattedCode) {
       setErrorMessage("Please enter your clinic activation code.");
@@ -40,7 +49,7 @@ export function PatientActivationCard({
       const res = await fetch("/api/clinic/activate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: formattedCode }),
+        body: JSON.stringify({ code: formattedCode, fullName: nameCheck.normalized }),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -67,17 +76,20 @@ export function PatientActivationCard({
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-6 py-12">
-      <header className="mb-8 flex w-full max-w-lg items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">AI Physiotherapy</h1>
-          <p className="text-xs text-muted-foreground">{userEmail}</p>
+      <header className="mb-8 flex w-full max-w-lg items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold text-foreground">AI Physio</h1>
+          <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
         </div>
-        <SignOutButton />
+        <div className="flex items-center gap-2 shrink-0">
+          <ThemeToggle compact />
+          <SignOutButton />
+        </div>
       </header>
 
-      <Card className="w-full max-w-lg">
+      <Card className="w-full max-w-lg clinical-glass">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-teal-500/15 text-teal-400">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-primary/25 bg-primary/15 text-primary">
             <KeyRound className="h-6 w-6" />
           </div>
           <CardTitle className="text-2xl">Clinic Activation Required</CardTitle>
@@ -112,6 +124,28 @@ export function PatientActivationCard({
           ) : (
             <form onSubmit={handleActivate} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
+                <label htmlFor="patient-full-name" className="text-xs font-medium text-muted-foreground">
+                  Full Name *
+                </label>
+                <Input
+                  id="patient-full-name"
+                  type="text"
+                  placeholder="e.g. Alex Morgan"
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    setErrorMessage(null);
+                  }}
+                  disabled={loading}
+                  maxLength={100}
+                  autoComplete="name"
+                />
+                <span className="text-[11px] text-muted-foreground">
+                  Displayed to your treating clinician in their patient directory.
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
                 <label htmlFor="activation-code" className="text-xs font-medium text-muted-foreground">
                   Activation Code
                 </label>
@@ -145,7 +179,7 @@ export function PatientActivationCard({
                 type="submit"
                 size="lg"
                 className="w-full"
-                disabled={loading || !code.trim()}
+                disabled={loading || !code.trim() || !fullName.trim()}
               >
                 {loading ? (
                   <>

@@ -1,18 +1,32 @@
 export function BackgroundLayer() {
-  const url = process.env.NEXT_PUBLIC_BACKGROUND_IMAGE_URL;
-
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden">
-      {url ? (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background"
+    >
+      {/* Dark Mode Background + Restrained Contrast Overlay & Subtle Blue Atmosphere */}
+      <div className="absolute inset-0 opacity-0 dark:opacity-100 transition-opacity duration-300">
+        <div className="absolute inset-0 midnight-bg-dark" />
         <div
-          className="absolute inset-0 scale-110 bg-cover bg-center blur-sm"
-          style={{ backgroundImage: `url(${url})` }}
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 80% 45% at 50% -10%, rgba(37, 99, 235, 0.14), transparent 70%), linear-gradient(180deg, rgba(9, 13, 22, 0.56) 0%, rgba(9, 13, 22, 0.74) 100%)",
+          }}
         />
-      ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900" />
-      )}
-      {/* Darkening + brand-tinted gradient so glass panels stay readable on any photo */}
-      <div className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/40 to-teal-950/50" />
+      </div>
+
+      {/* Light Mode Background + Restrained Light Veil & Subtle Cool-Blue Gradient */}
+      <div className="absolute inset-0 opacity-100 dark:opacity-0 transition-opacity duration-300">
+        <div className="absolute inset-0 midnight-bg-light" />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 80% 45% at 50% -10%, rgba(37, 99, 235, 0.06), transparent 70%), linear-gradient(180deg, rgba(248, 250, 252, 0.60) 0%, rgba(248, 250, 252, 0.78) 100%)",
+          }}
+        />
+      </div>
     </div>
   );
 }

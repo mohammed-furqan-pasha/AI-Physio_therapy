@@ -66,8 +66,8 @@ function ExerciseDraftRow({ item }: { item: ExtractedExerciseDraftItem }) {
               variant="outline"
               className={`text-[10px] capitalize ${
                 item.confidence_or_uncertainty === "explicit"
-                  ? "border-teal-500/40 bg-teal-500/10 text-teal-300"
-                  : "border-amber-500/40 bg-amber-500/10 text-amber-400"
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-amber-500/40 bg-amber-500/10 text-amber-500"
               }`}
             >
               {item.confidence_or_uncertainty}
@@ -132,11 +132,11 @@ function ExerciseDraftRow({ item }: { item: ExtractedExerciseDraftItem }) {
 
       {(item.source_page !== null || item.source_excerpt) && (
         <div className="text-[11px] text-muted-foreground border-t border-border/30 pt-1.5 flex flex-col gap-0.5">
-          <span className="font-medium text-teal-300">
+          <span className="font-medium text-primary">
             Source Evidence{item.source_page !== null ? ` (Page ${item.source_page})` : ""}:
           </span>
           {item.source_excerpt && (
-            <blockquote className="italic border-l-2 border-teal-500/40 pl-2 text-foreground/90">
+            <blockquote className="italic border-l-2 border-primary/40 pl-2 text-foreground/90">
               &ldquo;{item.source_excerpt}&rdquo;
             </blockquote>
           )}
@@ -231,7 +231,7 @@ export function ExtractionDraftDialog({
         <DialogHeader className="border-b pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-md bg-teal-500/20 text-teal-400 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-md bg-primary/15 text-primary flex items-center justify-center">
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
@@ -252,7 +252,7 @@ export function ExtractionDraftDialog({
               size="sm"
               onClick={handleRunExtraction}
               disabled={extracting || loading}
-              className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-8"
+              className="text-xs h-9"
             >
               {extracting ? (
                 <>
@@ -285,12 +285,12 @@ export function ExtractionDraftDialog({
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-10 text-muted-foreground text-xs gap-2">
-            <RefreshCw className="h-5 w-5 animate-spin text-teal-400" />
+            <RefreshCw className="h-5 w-5 animate-spin text-primary" />
             <span>Loading extraction history...</span>
           </div>
         ) : !latestExtraction ? (
           <div className="flex flex-col items-center justify-center py-10 border border-dashed rounded-lg text-center gap-2 bg-muted/5">
-            <Sparkles className="h-8 w-8 text-teal-400" />
+            <Sparkles className="h-8 w-8 text-primary" />
             <p className="text-sm font-medium text-foreground">No AI Extraction Drafts Yet</p>
             <p className="text-xs text-muted-foreground max-w-md">
               Click &ldquo;Extract Exercises with AI&rdquo; to analyze this document and draft structured exercise targets with source evidence.
@@ -308,7 +308,7 @@ export function ExtractionDraftDialog({
                       ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
                       : latestExtraction.extraction_status === "failed"
                       ? "border-destructive/40 bg-destructive/10 text-destructive"
-                      : "border-teal-500/40 bg-teal-500/10 text-teal-300"
+                      : "border-primary/40 bg-primary/10 text-primary"
                   }`}
                 >
                   {latestExtraction.extraction_status === "completed" && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getUserClinicContext } from "@/lib/supabase/clinic-server";
+import { AppShell } from "@/components/layout/app-shell";
 import { DoctorDashboard } from "@/components/dashboard/doctor-dashboard";
 import { PatientActivationCard } from "@/components/dashboard/patient-activation-card";
 import { MyTreatmentPlan } from "@/components/patient/my-treatment-plan";
@@ -12,7 +13,6 @@ import { NavCards } from "@/components/dashboard/nav-cards";
 import { QuickStatsTeaser } from "@/components/dashboard/quick-stats-teaser";
 import { Button } from "@/components/ui/button";
 import { FileText, UserCircle } from "lucide-react";
-import { SignOutButton } from "@/components/dashboard/sign-out-button";
 
 export default async function DashboardPage() {
   const supabase = createClient();
@@ -30,10 +30,14 @@ export default async function DashboardPage() {
   // 1. Doctor View: Clinician portal with patient directory and code issuance
   if (clinicContext.role === "doctor") {
     return (
-      <DoctorDashboard
-        clinic={clinicContext.clinic}
-        doctorUser={user}
-      />
+      <AppShell
+        role="doctor"
+        userEmail={user.email}
+        clinicName={clinicContext.clinic?.name}
+        pageTitle="Clinical Portal"
+      >
+        <DoctorDashboard clinic={clinicContext.clinic} doctorUser={user} />
+      </AppShell>
     );
   }
 
@@ -47,45 +51,52 @@ export default async function DashboardPage() {
     );
   }
 
-  // 3. Activated Patient View: Existing full patient dashboard (preserved intact)
+  // 3. Activated Patient View: Midnight Clinical Bento layout
+  // Prioritizes: 1) Prescribed Treatment Plan, 2) Session & Camera Actions, 3) Medical Records, 4) Stats & Guidance
   return (
-    <main className="flex min-h-screen flex-col items-center gap-10 p-6 py-16">
-      <header className="flex w-full max-w-3xl items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">AI Physiotherapy</h1>
-          <p className="text-sm text-muted-foreground">{user.email}</p>
-        </div>
-        <SignOutButton />
-      </header>
+    <AppShell
+      role="patient"
+      userEmail={user.email}
+      clinicName={clinicContext.clinic?.name}
+      pageTitle="Rehabilitation Dashboard"
+    >
+      <div className="flex flex-col gap-6">
+        {/* 1. Primary Clinical Priority: Prescribed Treatment Plan */}
+        <section aria-label="Prescribed Treatment Plan" className="w-full">
+          <MyTreatmentPlan />
+        </section>
 
-      <HeroSection />
+        {/* 2. Bento Action & Progress Row */}
+        <section
+          aria-label="Session Actions and Progress"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+        >
+          <div className="lg:col-span-8 flex flex-col gap-6">
+            <NavCards />
+            <MedicalRecords />
+          </div>
 
-      {/* Clinical Prescription & Assigned Exercises (Milestone 2) */}
-      <MyTreatmentPlan />
-
-      {/* Patient Medical Records & Diagnostic Reports (Milestone 3) */}
-      <MedicalRecords />
-
-      <NavCards />
-
-      <HowItWorks />
-
-      <QuickStatsTeaser />
-
-      <div className="flex gap-3">
-        <Button variant="outline" asChild>
-          <Link href="/report">
-            <FileText className="mr-2 h-4 w-4" />
-            Upload Medical Report
-          </Link>
-        </Button>
-        <Button variant="outline" asChild>
-          <Link href="/profile">
-            <UserCircle className="mr-2 h-4 w-4" />
-            My Profile
-          </Link>
-        </Button>
+          <div className="lg:col-span-4 flex flex-col gap-6">
+            <QuickStatsTeaser />
+            <HeroSection />
+            <HowItWorks />
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" asChild className="flex-1 min-h-[44px]">
+                <Link href="/report">
+                  <FileText className="mr-2 h-4 w-4" />
+                  Upload Report
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild className="flex-1 min-h-[44px]">
+                <Link href="/profile">
+                  <UserCircle className="mr-2 h-4 w-4" />
+                  My Profile
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </section>
       </div>
-    </main>
+    </AppShell>
   );
 }

@@ -23,10 +23,10 @@ export function AssignedExercises({ exercises }: AssignedExercisesProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
       {exercises.map((ex) => (
-        <Card key={ex.programExerciseId || ex.id} className="flex flex-col justify-between hover:border-teal-500/40 transition-colors">
+        <Card key={ex.programExerciseId || ex.id} className="flex flex-col justify-between hover:border-primary/50 transition-colors">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <Badge variant="outline" className="border-teal-500/30 bg-teal-500/10 text-teal-300 text-[10px] uppercase">
+              <Badge variant="default" className="text-[10px] uppercase">
                 {ex.bodySide || "Bilateral"}
               </Badge>
               <span className="text-[11px] text-muted-foreground flex items-center gap-1">
@@ -50,7 +50,7 @@ export function AssignedExercises({ exercises }: AssignedExercisesProps) {
             )}
 
             <Button
-              className="w-full bg-teal-600 hover:bg-teal-700 text-white text-xs h-9"
+              className="w-full text-xs h-10"
               asChild
             >
               <Link href={`/session?exercise=${encodeURIComponent(ex.id)}`}>

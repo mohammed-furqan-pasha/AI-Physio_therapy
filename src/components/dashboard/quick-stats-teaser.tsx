@@ -21,21 +21,21 @@ export function QuickStatsTeaser() {
   return (
     <Link
       href="/profile"
-      className="flex w-full max-w-3xl items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-5 py-3 backdrop-blur-xl transition-colors hover:bg-white/15"
+      className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:border-primary/50 hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="flex items-center gap-5 text-sm">
-        <span className="flex items-center gap-1.5">
-          <Trophy className="h-4 w-4 text-amber-400" />
+      <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+        <span className="flex items-center gap-1.5 font-medium text-foreground">
+          <Trophy className="h-4 w-4 text-warning" />
           Level {level}
         </span>
-        <span className="flex items-center gap-1.5">
-          <Flame className="h-4 w-4 text-orange-400" />
-          {profile.currentStreak} day streak
+        <span className="flex items-center gap-1.5 font-medium text-foreground">
+          <Flame className="h-4 w-4 text-primary" />
+          {profile.currentStreak}d streak
         </span>
-        <span className="hidden text-muted-foreground sm:inline">{profile.xpTotal} XP total</span>
+        <span className="text-xs text-muted-foreground">{profile.xpTotal} XP</span>
       </div>
-      <span className="flex items-center gap-1 text-xs text-teal-300">
-        View profile <ChevronRight className="h-3.5 w-3.5" />
+      <span className="flex items-center gap-1 text-xs font-medium text-primary shrink-0">
+        Profile <ChevronRight className="h-3.5 w-3.5" />
       </span>
     </Link>
   );

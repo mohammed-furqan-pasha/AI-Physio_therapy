@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { Clinic } from "@/types/clinic";
 import { User } from "@supabase/supabase-js";
-import { SignOutButton } from "@/components/dashboard/sign-out-button";
+import { BentoGlowGrid } from "@/components/layout/bento-glow";
 import { DoctorInviteCard } from "@/components/dashboard/doctor-invite-card";
 import { DoctorPatientList } from "@/components/dashboard/doctor-patient-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Activity, ClipboardList, FileText, HeartPulse, ShieldCheck, Stethoscope, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PlusCircle, ShieldCheck, Stethoscope } from "lucide-react";
 
 interface DoctorDashboardProps {
   clinic: Clinic | null;
@@ -24,138 +25,77 @@ export function DoctorDashboard({ clinic, doctorUser }: DoctorDashboardProps) {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center gap-8 p-6 py-12 max-w-5xl mx-auto w-full">
-      {/* Header */}
-      <header className="flex w-full items-center justify-between border-b pb-6">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <Stethoscope className="h-6 w-6 text-teal-400" />
-            <h1 className="text-2xl font-bold tracking-tight">AI Physio Clinical Portal</h1>
-            <Badge variant="outline" className="border-teal-500/40 bg-teal-500/10 text-teal-300 text-xs">
-              Clinician
-            </Badge>
+    <BentoGlowGrid className="flex flex-col gap-5 w-full">
+      {/* Compact Clinician Action Bar */}
+      <div className="bento-glow-card clinical-glass flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/15 text-primary">
+            <Stethoscope className="h-5 w-5" />
           </div>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span>Clinic: <strong className="text-foreground">{clinic?.name || "Main Clinic"}</strong></span>
-            <span>•</span>
-            <span>Doctor: <strong className="text-foreground">{doctorUser.email}</strong></span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
+                {clinic?.name || "Main Clinic"}
+              </h2>
+              <Badge variant="default" className="text-[11px]">
+                Clinician Portal
+              </Badge>
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              Treating Clinician:{" "}
+              <span className="text-foreground font-medium">{doctorUser.email}</span>
+            </p>
           </div>
         </div>
-        <SignOutButton />
-      </header>
 
-      {/* Clinical Overview Banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
-        <Card>
-          <CardHeader className="p-4 pb-2">
-            <CardDescription className="text-xs">Clinic Tenancy</CardDescription>
-            <CardTitle className="text-base flex items-center gap-1.5 text-foreground">
-              <ShieldCheck className="h-4 w-4 text-teal-400" />
-              {clinic?.name || "Demonstration Clinic"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 text-xs text-muted-foreground">
-            Authorized single-clinic operational mode.
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2">
-            <CardDescription className="text-xs">Care Team Role</CardDescription>
-            <CardTitle className="text-base flex items-center gap-1.5 text-foreground">
-              <Stethoscope className="h-4 w-4 text-emerald-400" />
-              Treating Clinician
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 text-xs text-muted-foreground">
-            Full authority to issue activation codes and monitor progress.
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2">
-            <CardDescription className="text-xs">Access Security</CardDescription>
-            <CardTitle className="text-base flex items-center gap-1.5 text-foreground">
-              <HeartPulse className="h-4 w-4 text-sky-400" />
-              Server Enforced
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 text-xs text-muted-foreground">
-            Scoped to assigned patient care teams only.
-          </CardContent>
-        </Card>
+        <Button asChild size="sm" className="min-h-[40px] shrink-0">
+          <Link href="/doctor/prescriptions/new">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            New Prescription
+          </Link>
+        </Button>
       </div>
 
-      {/* Patient Onboarding (Code Generation) */}
-      <section className="w-full">
-        <DoctorInviteCard onCodeGenerated={handleRosterRefresh} />
-      </section>
+      {/* Bento Grid: Assigned Patient Directory (8 cols) + Compact Activation & Tenancy (4 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Primary Clinical Priority: Assigned Patient Directory */}
+        <section aria-label="Assigned Patients Directory" className="lg:col-span-8 w-full">
+          <DoctorPatientList refreshTrigger={refreshTrigger} className="bento-glow-card" />
+        </section>
 
-      {/* Assigned Patients Directory */}
-      <section className="w-full">
-        <DoctorPatientList refreshTrigger={refreshTrigger} />
-      </section>
+        {/* Secondary Column: Compact Patient Activation & Clinic Security Context */}
+        <aside className="lg:col-span-4 flex flex-col gap-4 w-full">
+          <DoctorInviteCard
+            onCodeGenerated={handleRosterRefresh}
+            className="bento-glow-card"
+          />
 
-      {/* Future Foundations (Milestone 2 Foundations - Cleanly Labeled) */}
-      <section className="w-full pt-4 border-t">
-        <div className="mb-4">
-          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">
-            Clinical Tools
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Modules for clinician-directed rehabilitation, prescription management, and telemetry review.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link href="/doctor/prescriptions/new" className="block group">
-            <Card className="hover:border-teal-500/50 transition-colors h-full">
-              <CardHeader className="p-4">
-                <div className="flex items-center justify-between mb-1">
-                  <ClipboardList className="h-5 w-5 text-teal-400" />
-                  <Badge variant="outline" className="text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
-                    Live
-                  </Badge>
-                </div>
-                <CardTitle className="text-sm group-hover:text-teal-300 transition-colors">
-                  Exercise Prescriptions
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Build and assign specific exercise programs with custom target reps, sets, frequency, and clinical notes.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          </Link>
-
-          <Card className="opacity-75 border-dashed">
-            <CardHeader className="p-4">
-              <div className="flex items-center justify-between mb-1">
-                <FileText className="h-5 w-5 text-muted-foreground" />
-                <Badge variant="secondary" className="text-[10px]">Upcoming (M3)</Badge>
-              </div>
-              <CardTitle className="text-sm">Clinical Report Triage</CardTitle>
+          <Card className="w-full bento-glow-card">
+            <CardHeader className="p-4 pb-2">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                <ShieldCheck className="h-4 w-4 text-primary" />
+                Clinic Isolation &amp; Access
+              </CardTitle>
               <CardDescription className="text-xs">
-                Review Gemini-parsed medical documents and approve exercise suggestions before patient visibility.
+                Server-enforced care-team authorization
               </CardDescription>
             </CardHeader>
-          </Card>
-
-          <Card className="hover:border-teal-500/30 transition-colors">
-            <CardHeader className="p-4">
-              <div className="flex items-center justify-between mb-1">
-                <Activity className="h-5 w-5 text-teal-400" />
-                <Badge variant="outline" className="text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
-                  Live
-                </Badge>
+            <CardContent className="p-4 pt-1 flex flex-col gap-1.5 text-xs text-muted-foreground">
+              <div className="flex items-center justify-between py-1 border-b border-border/60">
+                <span>Role</span>
+                <span className="font-medium text-foreground flex items-center gap-1">
+                  <Stethoscope className="h-3.5 w-3.5 text-primary" />
+                  Treating Clinician
+                </span>
               </div>
-              <CardTitle className="text-sm">Adherence & Form Analytics</CardTitle>
-              <CardDescription className="text-xs">
-                Accessible via patient charts: detailed telemetry views, form warning histories, and pain progression graphs.
-              </CardDescription>
-            </CardHeader>
+              <div className="flex items-center justify-between py-1">
+                <span>Scope</span>
+                <span className="font-medium text-foreground">Assigned Care Teams</span>
+              </div>
+            </CardContent>
           </Card>
-        </div>
-      </section>
-    </main>
+        </aside>
+      </div>
+    </BentoGlowGrid>
   );
 }

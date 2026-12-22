@@ -1,4 +1,5 @@
 import { getDoctorAssignedPatients } from "@/lib/supabase/clinic-server";
+import { validatePatientFullName } from "@/lib/supabase/profile";
 import { SupabaseClient } from "@supabase/supabase-js";
 
 describe("Doctor Directory Performance and Batched Query Contracts", () => {
@@ -21,8 +22,8 @@ describe("Doctor Directory Performance and Batched Query Contracts", () => {
 
     const mockInProfiles = jest.fn().mockResolvedValue({
       data: [
-        { user_id: "pat-1", guardian_name: "Alice Guardian" },
-        { user_id: "pat-2", guardian_name: "Bob Guardian" },
+        { user_id: "pat-1", full_name: "Alex Morgan", guardian_name: "Alice Guardian" },
+        { user_id: "pat-2", full_name: null, guardian_name: "Bob Guardian" },
       ],
       error: null,
     });
@@ -109,17 +110,17 @@ describe("Doctor Directory Performance and Batched Query Contracts", () => {
     // Verify correct patient mapping
     expect(patients).toHaveLength(3);
 
-    // Patient 1 has guardian, 2 sessions, active prescription
+    // Patient 1 has stored full_name, 2 sessions, active prescription
     expect(patients[0].patientId).toBe("pat-1");
-    expect(patients[0].fullName).toBe("Patient (Alice Guardian)");
+    expect(patients[0].fullName).toBe("Alex Morgan");
     expect(patients[0].totalSessions).toBe(2);
     expect(patients[0].lastSessionDate).toBe("2026-11-29T09:00:00Z");
     expect(patients[0].hasActivePrescription).toBe(true);
     expect(patients[0].activePrescriptionTitle).toBe("Shoulder Rehab");
 
-    // Patient 2 has guardian, 1 session, no active prescription
+    // Patient 2 has null full_name (must NOT fall back to guardian_name), 1 session, no active prescription
     expect(patients[1].patientId).toBe("pat-2");
-    expect(patients[1].fullName).toBe("Patient (Bob Guardian)");
+    expect(patients[1].fullName).toBe("Patient #pat-2");
     expect(patients[1].totalSessions).toBe(1);
     expect(patients[1].hasActivePrescription).toBe(false);
 
@@ -155,5 +156,20 @@ describe("Doctor Directory Performance and Batched Query Contracts", () => {
     expect(patients).toEqual([]);
     // Supabase.from should only have been called once (for patient_care_teams)
     expect(mockSupabase.from).toHaveBeenCalledTimes(1);
+  });
+
+  test("validates patient full_name trimming, Unicode support, and length limits", () => {
+    expect(validatePatientFullName("  Alex   Morgan  ")).toEqual({
+      valid: true,
+      normalized: "Alex Morgan",
+    });
+    expect(validatePatientFullName("José García-López")).toEqual({
+      valid: true,
+      normalized: "José García-López",
+    });
+    expect(validatePatientFullName("   ").valid).toBe(false);
+    expect(validatePatientFullName("A").valid).toBe(false);
+    expect(validatePatientFullName("A".repeat(101)).valid).toBe(false);
+    expect(validatePatientFullName("Alex <script>").valid).toBe(false);
   });
 });

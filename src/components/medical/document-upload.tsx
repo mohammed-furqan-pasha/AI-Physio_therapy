@@ -134,10 +134,10 @@ export function DocumentUpload({
         onClick={() => fileInputRef.current?.click()}
         className={`relative flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${
           dragOver
-            ? "border-teal-500 bg-teal-500/10"
+            ? "border-primary bg-primary/10"
             : file
-            ? "border-teal-500/40 bg-teal-500/5"
-            : "border-muted-foreground/30 hover:border-teal-500/50 hover:bg-muted/10"
+            ? "border-primary/40 bg-primary/5"
+            : "border-border hover:border-primary/50 hover:bg-muted/30"
         }`}
       >
         <input
@@ -150,7 +150,7 @@ export function DocumentUpload({
 
         {file ? (
           <div className="flex items-center gap-3 w-full">
-            <div className="h-10 w-10 rounded-md bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
               <FileText className="h-5 w-5" />
             </div>
             <div className="flex-1 min-w-0">
@@ -175,7 +175,7 @@ export function DocumentUpload({
           </div>
         ) : (
           <div className="flex flex-col items-center text-center gap-2">
-            <div className="h-12 w-12 rounded-full bg-teal-500/10 text-teal-400 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-full bg-primary/15 text-primary flex items-center justify-center">
               <UploadCloud className="h-6 w-6" />
             </div>
             <div>
@@ -252,7 +252,7 @@ export function DocumentUpload({
           type="submit"
           size="sm"
           disabled={!file || uploading}
-          className="bg-teal-600 hover:bg-teal-700 text-white text-xs"
+          className="text-xs"
         >
           {uploading ? (
             <>

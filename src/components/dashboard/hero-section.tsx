@@ -1,34 +1,32 @@
 import { Cpu, Glasses, Smartphone } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 
 export function HeroSection() {
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-3 text-center">
-      <div className="mx-auto flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-medium text-teal-300 backdrop-blur-md">
-        <Glasses className="h-3.5 w-3.5" />
-        AR-style motion coaching — no headset required
-      </div>
+    <Card className="w-full clinical-glass">
+      <CardContent className="flex flex-col gap-3 p-5">
+        <div className="flex w-fit items-center gap-2 rounded-md border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
+          <Glasses className="h-3.5 w-3.5" />
+          AR Motion Coaching
+        </div>
 
-      <h2 className="text-2xl font-bold sm:text-3xl">
-        Your laptop becomes an AR display.
-        <br className="hidden sm:block" /> Your phone becomes the motion sensor.
-      </h2>
+        <h2 className="text-base font-semibold text-foreground leading-snug">
+          Two-device pose tracking without a headset
+        </h2>
 
-      <p className="mx-auto max-w-xl text-sm text-muted-foreground">
-        This app recreates what dedicated AR hardware (like wall-mounted motion cameras or
-        smart glasses) does — using devices you already own. Your phone films you from across
-        the room like a wall sensor, and your laptop acts as the heads-up display, overlaying a
-        live skeleton on your body and counting reps in real time.
-      </p>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          Use your phone as the camera sensor and your laptop as the AR heads-up display to track form and count repetitions in real time.
+        </p>
 
-      <div className="mx-auto mt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-3 py-1">
-          <Smartphone className="h-3 w-3 text-teal-300" /> Phone = camera sensor
-        </span>
-        <span className="text-white/30">+</span>
-        <span className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-3 py-1">
-          <Cpu className="h-3 w-3 text-teal-300" /> Laptop = AI + display
-        </span>
-      </div>
-    </div>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground pt-1">
+          <span className="flex items-center gap-1 rounded-md border border-border bg-muted/50 px-2.5 py-1 text-foreground">
+            <Smartphone className="h-3 w-3 text-primary" /> Phone = sensor
+          </span>
+          <span className="flex items-center gap-1 rounded-md border border-border bg-muted/50 px-2.5 py-1 text-foreground">
+            <Cpu className="h-3 w-3 text-primary" /> Laptop = AI + HUD
+          </span>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

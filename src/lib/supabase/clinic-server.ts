@@ -136,7 +136,7 @@ export async function getDoctorAssignedPatients(
       const chunk = patientIds.slice(i, i + BATCH_SIZE);
 
       // Check whether .in() is supported on the client (handles mock and live clients)
-      const testProfiles = supabase.from("profiles")?.select("user_id, guardian_name");
+      const testProfiles = supabase.from("profiles")?.select("user_id, full_name");
       const supportsIn = Boolean(testProfiles && typeof (testProfiles as any).in === "function");
 
       if (supportsIn) {
@@ -145,10 +145,11 @@ export async function getDoctorAssignedPatients(
           try {
             const { data } = await supabase
               .from("profiles")
-              .select("user_id, guardian_name")
+              .select("user_id, full_name")
               .in("user_id", chunk);
             for (const p of data || []) {
-              profileMap.set(p.user_id, p.guardian_name || null);
+              const cleaned = typeof p.full_name === "string" ? p.full_name.trim() : "";
+              profileMap.set(p.user_id, cleaned.length > 0 ? cleaned : null);
             }
           } catch {
             // Profile query fallback
@@ -207,8 +208,11 @@ export async function getDoctorAssignedPatients(
         await Promise.all(
           chunk.map(async (pid) => {
             try {
-              const { data: pr } = await supabase.from("profiles").select("guardian_name").eq("user_id", pid).maybeSingle();
-              if (pr) profileMap.set(pid, pr.guardian_name);
+              const { data: pr } = await supabase.from("profiles").select("full_name").eq("user_id", pid).maybeSingle();
+              if (pr) {
+                const cleaned = typeof pr.full_name === "string" ? pr.full_name.trim() : "";
+                profileMap.set(pid, cleaned.length > 0 ? cleaned : null);
+              }
             } catch {}
             try {
               const sessQ: any = supabase.from("sessions").select("completed_at").eq("user_id", pid);
@@ -233,16 +237,14 @@ export async function getDoctorAssignedPatients(
 
     const summaries: DoctorPatientSummary[] = careTeams.map((team) => {
       const patientId = team.patient_id;
-      const guardianName = profileMap.get(patientId);
+      const patientFullName = profileMap.get(patientId);
       const sess = sessionMap.get(patientId) || { totalSessions: 0, lastSessionDate: null };
       const prog = programMap.get(patientId) || { hasActivePrescription: false, activePrescriptionTitle: null };
 
       return {
         patientId,
         patientEmail: `patient-${patientId.slice(0, 8)}@clinic.local`,
-        fullName: guardianName
-          ? `Patient (${guardianName})`
-          : `Patient #${patientId.slice(0, 8)}`,
+        fullName: patientFullName || `Patient #${patientId.slice(0, 8)}`,
         assignedAt: team.assigned_at,
         status: team.status as "active" | "discharged" | "inactive",
         totalSessions: sess.totalSessions,

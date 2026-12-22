@@ -165,12 +165,12 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
   });
 
   return (
-    <Card className="w-full glass-card">
+    <Card className="w-full">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-0 gap-3 pb-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <CardTitle className="text-lg font-semibold flex items-center gap-2">
-              <Stethoscope className="h-5 w-5 text-teal-400" />
+              <Stethoscope className="h-5 w-5 text-primary" />
               Patient Medical Records & Diagnostics
             </CardTitle>
             {pendingCount > 0 && (
@@ -199,7 +199,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
           <Button
             size="sm"
             onClick={() => setUploadOpen(true)}
-            className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-8"
+            className="text-xs h-9"
           >
             <Upload className="h-3.5 w-3.5 mr-1.5" />
             Upload Document
@@ -253,7 +253,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
 
         {loading ? (
           <div className="flex flex-col items-center justify-center p-8 text-muted-foreground text-xs">
-            <RefreshCw className="h-5 w-5 animate-spin mb-2 text-teal-400" />
+            <RefreshCw className="h-5 w-5 animate-spin mb-2 text-primary" />
             Loading clinical documents...
           </div>
         ) : filteredDocuments.length === 0 ? (
@@ -278,7 +278,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
                   className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border border-border/40 bg-card/40 hover:bg-muted/10 transition-colors gap-3"
                 >
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="h-9 w-9 rounded-md bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="h-9 w-9 rounded-md bg-primary/15 border border-primary/25 text-primary flex items-center justify-center shrink-0 mt-0.5">
                       <FileText className="h-4 w-4" />
                     </div>
                     <div className="flex flex-col min-w-0">
@@ -305,8 +305,8 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
 
                       {/* Display Clinical Review History */}
                       {latestReview && (
-                        <div className="mt-2 p-2 rounded bg-teal-500/10 border border-teal-500/20 text-[11px] text-foreground">
-                          <span className="font-semibold text-teal-300">Latest Review: </span>
+                        <div className="mt-2 p-2 rounded-md bg-primary/10 border border-primary/25 text-[11px] text-foreground">
+                          <span className="font-semibold text-primary">Latest Review: </span>
                           <span>{latestReview.clinical_note}</span>
                         </div>
                       )}
@@ -334,7 +334,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
                       variant="outline"
                       size="sm"
                       onClick={() => setExtractingDoc(doc)}
-                      className="text-xs h-8 px-2.5 border-teal-500/30 text-teal-300 hover:bg-teal-500/10"
+                      className="text-xs h-8 px-2.5 border-primary/35 text-primary hover:bg-primary/10"
                     >
                       <Sparkles className="h-3.5 w-3.5 mr-1" />
                       Extract Exercises with AI
@@ -344,7 +344,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
                       variant="outline"
                       size="sm"
                       onClick={() => handleOpenReview(doc)}
-                      className="text-xs h-8 px-2.5 border-teal-500/30 text-teal-300 hover:bg-teal-500/10"
+                      className="text-xs h-8 px-2.5 border-primary/35 text-primary hover:bg-primary/10"
                     >
                       <MessageSquare className="h-3.5 w-3.5 mr-1" />
                       Review
@@ -354,7 +354,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
                       variant="ghost"
                       size="sm"
                       onClick={() => setPreviewDoc(doc)}
-                      className="text-xs h-8 px-2.5 hover:text-teal-400"
+                      className="text-xs h-8 px-2.5 hover:text-primary"
                     >
                       <Eye className="h-3.5 w-3.5 mr-1" />
                       View
@@ -389,7 +389,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold flex items-center gap-2">
-              <Stethoscope className="h-4 w-4 text-teal-400" />
+              <Stethoscope className="h-4 w-4 text-primary" />
               Clinical Review & Assessment
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -452,7 +452,7 @@ export function PatientMedicalRecords({ patientId, clinicId }: PatientMedicalRec
                   type="submit"
                   size="sm"
                   disabled={submittingReview || !clinicalNote.trim()}
-                  className="bg-teal-600 hover:bg-teal-700 text-white text-xs"
+                  className="text-xs"
                 >
                   {submittingReview ? (
                     <>

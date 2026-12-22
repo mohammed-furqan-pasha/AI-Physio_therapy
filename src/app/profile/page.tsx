@@ -3,7 +3,9 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { fetchProfileDetails } from "@/lib/supabase/profile";
+import { fetchProfileDetails, updateOwnPatientFullName } from "@/lib/supabase/profile";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import { fetchProfileFullStats } from "@/lib/supabase/session-stats";
 import { levelProgress } from "@/lib/gamification/xp";
 import { ProfileStats, GuardianInfo, CalendarDay } from "@/types/gamification";
@@ -17,14 +19,18 @@ import { GuardianCareCard } from "@/components/profile/guardian-care-card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import {
   AlertCircle,
   ArrowLeft,
   Activity,
+  Check,
   Flame,
   Loader2,
+  Pencil,
   RefreshCw,
   Trophy,
+  User,
   Zap,
 } from "lucide-react";
 
@@ -109,14 +115,15 @@ export default function ProfilePage() {
   }, [loadProfileData]);
 
   return (
-    <main className="flex min-h-screen flex-col items-center gap-6 p-6 py-10">
-      <div className="flex w-full max-w-3xl items-center justify-start">
-        <Button variant="ghost" size="sm" asChild>
+    <main className="flex min-h-screen flex-col items-center gap-6 p-6 py-8">
+      <div className="flex w-full max-w-3xl items-center justify-between">
+        <Button variant="ghost" size="sm" asChild className="min-h-[40px]">
           <Link href="/dashboard">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Dashboard
           </Link>
         </Button>
+        <ThemeToggle compact />
       </div>
 
       {loading ? (
@@ -155,7 +162,12 @@ export default function ProfilePage() {
         </Card>
       ) : (
         <div className="flex w-full max-w-3xl flex-col gap-6">
-          <ProfileHeader profile={profile} />
+          <ProfileHeader
+            profile={profile}
+            onFullNameSaved={(nextName) =>
+              setProfile((prev) => (prev ? { ...prev, fullName: nextName } : prev))
+            }
+          />
 
           {stats && <StatsGrid stats={stats} />}
 
@@ -207,12 +219,109 @@ export default function ProfilePage() {
   );
 }
 
-function ProfileHeader({ profile }: { profile: ProfileStats }) {
+function ProfileHeader({
+  profile,
+  onFullNameSaved,
+}: {
+  profile: ProfileStats;
+  onFullNameSaved: (fullName: string) => void;
+}) {
   const { level, progress } = levelProgress(profile.xpTotal);
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState(profile.fullName || "");
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+
+  async function handleSaveName(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingName(true);
+    setNameError(null);
+    const res = await updateOwnPatientFullName(nameInput);
+    setSavingName(false);
+    if (!res.success || !res.fullName) {
+      setNameError(res.error || "Could not save your name.");
+      return;
+    }
+    onFullNameSaved(res.fullName);
+    setEditingName(false);
+    toast.success("Display name updated.");
+  }
 
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 p-6">
+        {/* Patient Display Name Row */}
+        <div className="flex flex-col gap-2 border-b border-border pb-4">
+          {!editingName ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary border border-primary/25">
+                  <User className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Patient Name
+                  </p>
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {profile.fullName || "Not set yet — add your name for your clinician"}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setNameInput(profile.fullName || "");
+                  setNameError(null);
+                  setEditingName(true);
+                }}
+                className="h-8 text-xs shrink-0"
+              >
+                <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                {profile.fullName ? "Edit Name" : "Add Name"}
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleSaveName} className="flex flex-col gap-2">
+              <label htmlFor="profile-full-name" className="text-xs font-medium text-muted-foreground">
+                Full Name (visible to your assigned clinician)
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  id="profile-full-name"
+                  value={nameInput}
+                  onChange={(e) => {
+                    setNameInput(e.target.value);
+                    setNameError(null);
+                  }}
+                  placeholder="Enter your full name"
+                  maxLength={100}
+                  disabled={savingName}
+                  className="h-9 text-sm"
+                />
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button type="submit" size="sm" disabled={savingName} className="h-9 text-xs">
+                    {savingName ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Check className="h-3.5 w-3.5 mr-1" />}
+                    Save
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditingName(false)}
+                    disabled={savingName}
+                    className="h-9 text-xs"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+              {nameError && <p className="text-xs text-destructive">{nameError}</p>}
+            </form>
+          )}
+        </div>
+
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Trophy className="h-6 w-6 text-amber-500" />

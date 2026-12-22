@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requirePatient } from "@/lib/supabase/clinic-auth";
 import { canonicalizeActivationCode, hashActivationCode } from "@/lib/supabase/clinic-server";
+import { validatePatientFullName } from "@/lib/supabase/profile";
 import { ClinicActivationRpcResponse } from "@/types/clinic";
 
 export const dynamic = "force-dynamic";
 
 interface ActivateRequestBody {
   code?: string;
+  fullName?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -81,6 +83,33 @@ export async function POST(request: NextRequest) {
     }
 
     if (rpcData.success) {
+      if (body.fullName) {
+        const nameCheck = validatePatientFullName(body.fullName);
+        if (nameCheck.valid && nameCheck.normalized) {
+          try {
+            const { data: updated } = await supabase
+              .from("profiles")
+              .update({ full_name: nameCheck.normalized })
+              .eq("user_id", authCheck.context.patientId)
+              .select("user_id")
+              .maybeSingle();
+
+            if (!updated) {
+              await supabase.from("profiles").insert({
+                user_id: authCheck.context.patientId,
+                full_name: nameCheck.normalized,
+                xp_total: 0,
+                current_streak: 0,
+                longest_streak: 0,
+                level: 1,
+              });
+            }
+          } catch {
+            // Non-fatal if full_name column migration is pending
+          }
+        }
+      }
+
       return NextResponse.json(
         {
           success: true,

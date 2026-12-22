@@ -84,7 +84,7 @@ export function DocumentPreview({ document, open, onClose }: DocumentPreviewProp
         <DialogHeader className="border-b pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-md bg-teal-500/20 text-teal-400 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-md bg-primary/15 text-primary flex items-center justify-center">
                 <FileText className="h-4 w-4" />
               </div>
               <div>
@@ -127,7 +127,7 @@ export function DocumentPreview({ document, open, onClose }: DocumentPreviewProp
         </DialogHeader>
 
         {/* Security watermark badge */}
-        <div className="flex items-center gap-2 py-1 px-2.5 rounded bg-teal-500/10 border border-teal-500/20 text-[11px] text-teal-300">
+        <div className="flex items-center gap-2 py-1.5 px-3 rounded-md bg-primary/10 border border-primary/25 text-[11px] text-primary">
           <Lock className="h-3.5 w-3.5 shrink-0" />
           <span>
             Encrypted Health Record &bull; Access authorized via 60-second single-use token &bull; HIPAA / GDPR Access-Logged
@@ -135,10 +135,10 @@ export function DocumentPreview({ document, open, onClose }: DocumentPreviewProp
         </div>
 
         {/* Viewer Area */}
-        <div className="flex flex-col items-center justify-center min-h-[350px] w-full rounded-md border border-border bg-neutral-950 p-2">
+        <div className="flex flex-col items-center justify-center min-h-[350px] w-full rounded-lg border border-border bg-muted/40 p-2">
           {loading && (
             <div className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin text-teal-400" />
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <p className="text-xs">Generating secure preview token...</p>
             </div>
           )}
@@ -170,7 +170,7 @@ export function DocumentPreview({ document, open, onClose }: DocumentPreviewProp
                 />
               ) : (
                 <div className="flex flex-col items-center gap-3 p-8 text-center">
-                  <FileText className="h-12 w-12 text-teal-400" />
+                  <FileText className="h-12 w-12 text-primary" />
                   <p className="text-sm text-foreground">Preview not supported in-app for this format.</p>
                   <Button size="sm" asChild className="text-xs">
                     <a href={signedUrl} target="_blank" rel="noopener noreferrer">
@@ -204,7 +204,7 @@ export function DocumentPreview({ document, open, onClose }: DocumentPreviewProp
         {document.reviews && document.reviews.length > 0 && (
           <div className="flex flex-col gap-2 border-t pt-3">
             <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-400" />
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
               Clinical Review History ({document.reviews.length})
             </h4>
             <div className="flex flex-col gap-2">
@@ -214,7 +214,7 @@ export function DocumentPreview({ document, open, onClose }: DocumentPreviewProp
                   className="p-3 rounded-md bg-muted/20 border border-muted flex flex-col gap-1.5"
                 >
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-teal-300">
+                    <span className="font-semibold text-primary">
                       Clinician Review ({rev.review_status.replace("_", " ")})
                     </span>
                     <span className="text-muted-foreground">

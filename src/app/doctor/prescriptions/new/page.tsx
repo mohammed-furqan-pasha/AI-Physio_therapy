@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireDoctor } from "@/lib/supabase/clinic-auth";
 import { getDoctorAssignedPatients } from "@/lib/supabase/clinic-server";
+import { AppShell } from "@/components/layout/app-shell";
 import { PrescriptionBuilder } from "@/components/doctor/prescription-builder";
 
 export const dynamic = "force-dynamic";
@@ -20,15 +21,15 @@ export default async function NewPrescriptionPage({
     redirect("/dashboard");
   }
 
-  const { doctorId, clinicId } = authCheck.context;
+  const { user, doctorId, clinicId } = authCheck.context;
   const assignedPatients = await getDoctorAssignedPatients(supabase, doctorId, clinicId);
 
   return (
-    <main className="flex min-h-screen flex-col items-center p-6 py-12 max-w-5xl mx-auto w-full">
+    <AppShell role="doctor" userEmail={user.email} pageTitle="Create Prescription">
       <PrescriptionBuilder
         initialPatientId={searchParams.patientId}
         assignedPatients={assignedPatients}
       />
-    </main>
+    </AppShell>
   );
 }

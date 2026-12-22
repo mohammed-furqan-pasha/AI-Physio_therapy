@@ -282,7 +282,7 @@ export function ExtractionApprovalPanel({
   if (approvalStatusLoading) {
     return (
       <div className="flex items-center gap-2 text-xs text-muted-foreground py-3">
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-400" />
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
         Checking approval status...
       </div>
     );
@@ -326,10 +326,10 @@ export function ExtractionApprovalPanel({
     <div className="flex flex-col gap-4 border-t pt-4">
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-          <ClipboardCheck className="h-4 w-4 text-teal-400" />
+          <ClipboardCheck className="h-4 w-4 text-primary" />
           Clinician Review & Prescription Approval
         </h4>
-        <Badge variant="outline" className="text-[10px] text-teal-300 border-teal-500/30">
+        <Badge variant="outline" className="text-[10px] text-primary border-primary/30">
           Doctor-Verified Values
         </Badge>
       </div>
@@ -393,8 +393,8 @@ export function ExtractionApprovalPanel({
             key={item.key}
             className={`p-3 rounded-lg border text-xs flex flex-col gap-2.5 ${
               item.included
-                ? "border-teal-500/40 bg-card/50"
-                : "border-border/30 bg-muted/5 opacity-75"
+                ? "border-primary/40 bg-card"
+                : "border-border/40 bg-muted/20 opacity-75"
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -405,7 +405,7 @@ export function ExtractionApprovalPanel({
                   onChange={(e) =>
                     updateItem(item.key, { included: e.target.checked })
                   }
-                  className="h-4 w-4 accent-teal-600"
+                  className="h-4 w-4 accent-primary"
                 />
                 <span>Include in Prescription</span>
               </label>
@@ -424,7 +424,7 @@ export function ExtractionApprovalPanel({
             </div>
 
             {item.sourceExcerpt && (
-              <p className="text-[11px] italic text-muted-foreground border-l-2 border-teal-500/30 pl-2">
+              <p className="text-[11px] italic text-muted-foreground border-l-2 border-primary/35 pl-2">
                 &ldquo;{item.sourceExcerpt}&rdquo;
               </p>
             )}
@@ -614,7 +614,7 @@ export function ExtractionApprovalPanel({
             type="checkbox"
             checked={clinicianConfirmed}
             onChange={(e) => setClinicianConfirmed(e.target.checked)}
-            className="h-4 w-4 mt-0.5 accent-teal-600 shrink-0"
+            className="h-4 w-4 mt-0.5 accent-primary shrink-0"
           />
           <span>
             I confirm that I have clinically reviewed these extracted exercise suggestions, verified all dosage parameters, and take clinical responsibility for prescribing this treatment program.
@@ -649,7 +649,7 @@ export function ExtractionApprovalPanel({
           size="sm"
           disabled={submitting || incompleteReasons.length > 0}
           onClick={handleApprove}
-          className="bg-teal-600 hover:bg-teal-700 text-white text-xs"
+          className="text-xs"
         >
           {submitting ? (
             <>

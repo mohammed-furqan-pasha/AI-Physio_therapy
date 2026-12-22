@@ -65,7 +65,7 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
             </Button>
             <Button
               size="sm"
-              className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-8"
+              className="text-xs h-9"
               asChild
             >
               <Link href={`/doctor/prescriptions/new?patientId=${data.patientId}`}>
@@ -79,7 +79,7 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
         {/* Patient Profile Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-full bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-300">
+            <div className="h-12 w-12 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
               <User className="h-6 w-6" />
             </div>
             <div className="flex flex-col">
@@ -106,7 +106,7 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
 
           <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-400" />
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
               <span>{data.clinicName}</span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -114,7 +114,7 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
               <span>Assigned {new Date(data.assignedAt).toLocaleDateString()}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Activity className="h-3.5 w-3.5 text-teal-400" />
+              <Activity className="h-3.5 w-3.5 text-primary" />
               <span>{data.sessions.length} Completed Session{data.sessions.length === 1 ? "" : "s"}</span>
             </div>
           </div>
@@ -123,11 +123,11 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
 
       {/* Active Prescription Hero (If present) */}
       {data.activeProgram ? (
-        <Card className="border-teal-500/30 bg-teal-950/10">
+        <Card className="clinical-glass border-primary/30">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ClipboardList className="h-5 w-5 text-teal-400" />
+                <ClipboardList className="h-5 w-5 text-primary" />
                 <div>
                   <CardTitle className="text-base text-foreground">
                     Active Treatment Plan: {data.activeProgram.title}
@@ -164,7 +164,7 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
                       {ex.bodySide || "Bilateral"}
                     </Badge>
                   </div>
-                  <div className="text-xs text-teal-300 font-medium">
+                  <div className="text-xs text-primary font-medium">
                     {ex.targetSets} sets × {ex.targetRepsPerSet} reps
                   </div>
                   <div className="text-[11px] text-muted-foreground">
@@ -191,7 +191,7 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
             </p>
             <Button
               size="sm"
-              className="bg-teal-600 hover:bg-teal-700 text-white text-xs mt-2"
+              className="text-xs mt-2"
               asChild
             >
               <Link href={`/doctor/prescriptions/new?patientId=${data.patientId}`}>
@@ -206,7 +206,7 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
       {/* Analytics, Telemetry & Progress */}
       <section className="w-full">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
-          <Activity className="h-4 w-4 text-teal-400" />
+          <Activity className="h-4 w-4 text-primary" />
           Rehabilitation Progress & Adherence
         </h2>
         <PatientProgress adherence={data.adherence} sessions={data.sessions} />
@@ -215,7 +215,7 @@ export function PatientDetail({ initialData }: PatientDetailProps) {
       {/* Prescription Management List */}
       <section className="w-full">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
-          <Stethoscope className="h-4 w-4 text-teal-400" />
+          <Stethoscope className="h-4 w-4 text-primary" />
           Prescription History & Status
         </h2>
         <PrescriptionList

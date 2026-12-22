@@ -9,9 +9,10 @@ import { Check, Copy, KeyRound, Loader2, RefreshCw, UserPlus } from "lucide-reac
 
 interface DoctorInviteCardProps {
   onCodeGenerated?: () => void;
+  className?: string;
 }
 
-export function DoctorInviteCard({ onCodeGenerated }: DoctorInviteCardProps) {
+export function DoctorInviteCard({ onCodeGenerated, className }: DoctorInviteCardProps) {
   const [patientEmail, setPatientEmail] = useState("");
   const [expiresInHours, setExpiresInHours] = useState(72);
   const [loading, setLoading] = useState(false);
@@ -66,22 +67,24 @@ export function DoctorInviteCard({ onCodeGenerated }: DoctorInviteCardProps) {
   }
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <div className="flex items-center gap-2 text-teal-400">
-          <UserPlus className="h-5 w-5" />
-          <CardTitle className="text-lg">Issue Patient Activation Code</CardTitle>
+    <Card className={className ? `w-full ${className}` : "w-full"}>
+      <CardHeader className="p-4 pb-2.5">
+        <div className="flex items-center gap-2 text-primary">
+          <UserPlus className="h-4 w-4" />
+          <CardTitle className="text-sm font-semibold text-foreground">
+            Issue Patient Activation Code
+          </CardTitle>
         </div>
-        <CardDescription>
-          Generate a cryptographically secure (128-bit), single-use activation code to link a new patient to your care roster.
+        <CardDescription className="text-xs">
+          Generate a single-use 128-bit code to link a patient to your care roster.
         </CardDescription>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="p-4 pt-0">
         {generatedCode ? (
-          <div className="flex flex-col gap-4 rounded-xl border border-teal-500/30 bg-teal-500/10 p-5">
+          <div className="flex flex-col gap-4 rounded-xl border border-primary/30 bg-primary/10 p-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-teal-300">
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Active 128-Bit Single-Use Token
               </span>
               {expiresAt && (
@@ -103,7 +106,7 @@ export function DoctorInviteCard({ onCodeGenerated }: DoctorInviteCardProps) {
               >
                 {copied ? (
                   <>
-                    <Check className="h-4 w-4 text-emerald-400" />
+                    <Check className="h-4 w-4 text-success" />
                     Copied
                   </>
                 ) : (
@@ -126,16 +129,16 @@ export function DoctorInviteCard({ onCodeGenerated }: DoctorInviteCardProps) {
               variant="ghost"
               size="sm"
               onClick={handleReset}
-              className="self-start text-xs text-teal-300 hover:text-teal-200"
+              className="self-start text-xs text-primary"
             >
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
               Generate Another Code
             </Button>
           </div>
         ) : (
-          <form onSubmit={handleGenerate} className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
+          <form onSubmit={handleGenerate} className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 gap-3">
+              <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-muted-foreground">
                   Patient Email (Optional)
                 </label>
@@ -145,13 +148,14 @@ export function DoctorInviteCard({ onCodeGenerated }: DoctorInviteCardProps) {
                   value={patientEmail}
                   onChange={(e) => setPatientEmail(e.target.value)}
                   disabled={loading}
+                  className="h-9 text-xs"
                 />
                 <span className="text-[11px] text-muted-foreground">
                   If set, only this email can redeem the code.
                 </span>
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-muted-foreground">
                   Code Validity
                 </label>
@@ -159,7 +163,7 @@ export function DoctorInviteCard({ onCodeGenerated }: DoctorInviteCardProps) {
                   value={expiresInHours}
                   onChange={(e) => setExpiresInHours(Number(e.target.value))}
                   disabled={loading}
-                  className="h-10 rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 rounded-lg border border-border bg-input px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <option value={24}>24 Hours</option>
                   <option value={48}>48 Hours</option>
@@ -172,7 +176,7 @@ export function DoctorInviteCard({ onCodeGenerated }: DoctorInviteCardProps) {
               </div>
             </div>
 
-            <Button type="submit" disabled={loading} className="w-full sm:w-auto self-end">
+            <Button type="submit" size="sm" disabled={loading} className="w-full h-9 text-xs">
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

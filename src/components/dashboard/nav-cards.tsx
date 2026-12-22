@@ -2,38 +2,51 @@
 
 import Link from "next/link";
 import { Monitor, Smartphone } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export function NavCards() {
   return (
-    <div className="grid w-full max-w-2xl grid-cols-1 gap-6 sm:grid-cols-2">
-      <Link href="/session">
-        <Card className="h-full transition-colors hover:border-primary hover:bg-accent/40">
-          <CardHeader>
-            <Monitor className="mb-2 h-8 w-8 text-primary" />
-            <span className="mb-1 w-fit rounded-full bg-teal-400/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-teal-300">
-              AR display · Laptop
-            </span>
-            <CardTitle>Start Exercise Session</CardTitle>
-            <CardDescription>
-              Use this laptop as your AR display. Generates a QR code, waits for your
-              phone to connect, then tracks reps live.
+    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+      <Link
+        href="/session"
+        className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+      >
+        <Card className="h-full clinical-glass transition-colors group-hover:border-primary/60 group-hover:bg-elevated/60">
+          <CardHeader className="p-5">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary border border-primary/25">
+                <Monitor className="h-5 w-5" />
+              </div>
+              <Badge variant="default" className="text-[10px] uppercase tracking-wide">
+                AR Display · Laptop
+              </Badge>
+            </div>
+            <CardTitle className="text-base">Start Exercise Session</CardTitle>
+            <CardDescription className="text-xs">
+              Generate a pairing QR code or use your laptop webcam to track reps live.
             </CardDescription>
           </CardHeader>
         </Card>
       </Link>
 
-      <Link href="/connect">
-        <Card className="h-full transition-colors hover:border-primary hover:bg-accent/40">
-          <CardHeader>
-            <Smartphone className="mb-2 h-8 w-8 text-primary" />
-            <span className="mb-1 w-fit rounded-full bg-teal-400/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-teal-300">
-              Motion sensor · Phone
-            </span>
-            <CardTitle>Connect Camera</CardTitle>
-            <CardDescription>
-              Use this phone as the camera sensor. Scan your laptop&apos;s QR code to start
-              streaming.
+      <Link
+        href="/connect"
+        className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+      >
+        <Card className="h-full transition-colors group-hover:border-primary/60 group-hover:bg-elevated/60">
+          <CardHeader className="p-5">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-primary border border-border">
+                <Smartphone className="h-5 w-5" />
+              </div>
+              <Badge variant="outline" className="text-[10px] uppercase tracking-wide">
+                Motion Sensor · Phone
+              </Badge>
+            </div>
+            <CardTitle className="text-base">Connect Camera</CardTitle>
+            <CardDescription className="text-xs">
+              Scan your laptop&apos;s QR code from your phone to stream camera tracking.
             </CardDescription>
           </CardHeader>
         </Card>

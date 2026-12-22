@@ -189,7 +189,7 @@ export function PrescriptionBuilder({
 
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-2 text-teal-400">
+          <div className="flex items-center gap-2 text-primary">
             <Stethoscope className="h-5 w-5" />
             <CardTitle className="text-xl">Prescribe Rehabilitation Plan</CardTitle>
           </div>
@@ -308,7 +308,7 @@ export function PrescriptionBuilder({
                     className="flex flex-col gap-3 rounded-lg border p-4 bg-muted/20 relative"
                   >
                     <div className="flex items-center justify-between border-b pb-2">
-                      <span className="text-xs font-semibold text-teal-400">
+                      <span className="text-xs font-semibold text-primary">
                         Exercise #{index + 1}
                       </span>
                       {exercises.length > 1 && (
@@ -466,7 +466,7 @@ export function PrescriptionBuilder({
               <Button
                 type="submit"
                 disabled={saving || assignedPatients.length === 0}
-                className="bg-teal-600 hover:bg-teal-700 text-white min-w-36"
+                className="min-w-36"
               >
                 {saving ? (
                   <>

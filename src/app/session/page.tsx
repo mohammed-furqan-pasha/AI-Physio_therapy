@@ -11,6 +11,7 @@ import { FinishSessionButton } from "@/components/session/finish-session-button"
 import { ExerciseSelector } from "@/components/session/exercise-selector";
 import { useSessionStore } from "@/store/session-store";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, ShieldAlert, Webcam } from "lucide-react";
 
@@ -69,15 +70,18 @@ function SessionPageInner() {
   const isConnected = !!activeStream;
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-center gap-6 p-6 py-10">
-      <div className="flex w-full max-w-3xl items-center justify-between">
-        <Button variant="ghost" size="sm" asChild>
+    <main className="flex min-h-screen w-full flex-col items-center gap-6 p-6 py-8">
+      <div className="flex w-full max-w-3xl items-center justify-between gap-3">
+        <Button variant="ghost" size="sm" asChild className="min-h-[40px]">
           <Link href="/dashboard">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Dashboard
           </Link>
         </Button>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        <div className="flex items-center gap-2">
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <ThemeToggle compact />
+        </div>
       </div>
 
       {/* Direct URL authorization warning banner */}
@@ -104,9 +108,9 @@ function SessionPageInner() {
 
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px w-10 bg-white/15" />
+              <span className="h-px w-10 bg-border" />
               or
-              <span className="h-px w-10 bg-white/15" />
+              <span className="h-px w-10 bg-border" />
             </div>
             <Button
               variant="outline"

@@ -51,7 +51,7 @@ export function PatientProgress({ adherence, sessions }: PatientProgressProps) {
           <Card>
             <CardHeader className="p-4 pb-2">
               <CardDescription className="text-xs">Schedule Adherence</CardDescription>
-              <CardTitle className="text-2xl font-bold text-teal-400">
+              <CardTitle className="text-2xl font-bold text-primary">
                 {adherence.adherencePercentage}%
               </CardTitle>
             </CardHeader>
@@ -124,7 +124,7 @@ export function PatientProgress({ adherence, sessions }: PatientProgressProps) {
                 <div key={item.exerciseId} className="rounded-lg border p-3 bg-muted/20 flex flex-col gap-1 text-xs">
                   <div className="flex items-center justify-between font-semibold text-foreground">
                     <span className="capitalize">{item.exerciseName || item.exerciseId.replace(/-/g, " ")}</span>
-                    <Badge variant="outline" className="text-[10px] border-teal-500/40 text-teal-300">
+                    <Badge variant="outline" className="text-[10px] border-primary/40 text-primary">
                       {item.adherencePercentage}%
                     </Badge>
                   </div>
@@ -147,7 +147,7 @@ export function PatientProgress({ adherence, sessions }: PatientProgressProps) {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-base flex items-center gap-2">
-                <Activity className="h-4 w-4 text-teal-400" />
+                <Activity className="h-4 w-4 text-primary" />
                 Session Telemetry History
               </CardTitle>
               <CardDescription className="text-xs">
@@ -178,7 +178,7 @@ export function PatientProgress({ adherence, sessions }: PatientProgressProps) {
                         {session.exerciseName}
                       </span>
                       {session.programId ? (
-                        <Badge variant="outline" className="border-teal-500/30 bg-teal-500/10 text-teal-300 text-[10px]">
+                        <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary text-[10px]">
                           Prescription Linked
                         </Badge>
                       ) : (
@@ -195,7 +195,7 @@ export function PatientProgress({ adherence, sessions }: PatientProgressProps) {
 
                   <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
                     <div className="flex items-center gap-1" title="Completed Repetitions">
-                      <Flame className="h-3.5 w-3.5 text-teal-400" />
+                      <Flame className="h-3.5 w-3.5 text-primary" />
                       <strong className="text-foreground">{session.totalReps}</strong> reps
                       {session.setCount > 1 && <span>({session.setCount} sets)</span>}
                     </div>

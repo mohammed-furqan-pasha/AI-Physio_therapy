@@ -7,11 +7,39 @@ interface ProfileRow {
   longest_streak: number;
   last_session_date: string | null;
   level: number;
+  full_name?: string | null;
   age?: number | null;
   guardian_name?: string | null;
   guardian_relation?: string | null;
   guardian_phone?: string | null;
   guardian_email?: string | null;
+}
+
+export function validatePatientFullName(rawName: string): {
+  valid: boolean;
+  normalized?: string;
+  error?: string;
+} {
+  if (typeof rawName !== "string") {
+    return { valid: false, error: "Full name is required." };
+  }
+  const normalized = rawName.trim().replace(/\s+/g, " ");
+  if (normalized.length === 0) {
+    return { valid: false, error: "Full name is required." };
+  }
+  if (normalized.length < 2 || normalized.length > 100) {
+    return {
+      valid: false,
+      error: "Full name must be between 2 and 100 characters.",
+    };
+  }
+  if (!/^[\p{L}\p{M}\s.'-]+$/u.test(normalized)) {
+    return {
+      valid: false,
+      error: "Full name may only contain letters, spaces, periods, hyphens, and apostrophes.",
+    };
+  }
+  return { valid: true, normalized };
 }
 
 export interface ProfileFetchResult {
@@ -32,6 +60,7 @@ export function defaultInitialProfileStats(): ProfileStats {
     longestStreak: 0,
     lastSessionDate: null,
     level: 1,
+    fullName: null,
     age: null,
     guardianName: null,
     guardianRelation: null,
@@ -47,6 +76,7 @@ function rowToProfileStats(row: ProfileRow): ProfileStats {
     longestStreak: row.longest_streak ?? 0,
     lastSessionDate: row.last_session_date ?? null,
     level: row.level ?? 1,
+    fullName: row.full_name ?? null,
     age: row.age ?? null,
     guardianName: row.guardian_name ?? null,
     guardianRelation: row.guardian_relation ?? null,
@@ -104,7 +134,7 @@ export async function fetchProfileDetails(): Promise<ProfileFetchResult> {
     const { data, error } = await supabase
       .from("profiles")
       .select(
-        "xp_total, current_streak, longest_streak, last_session_date, level, age, guardian_name, guardian_relation, guardian_phone, guardian_email"
+        "xp_total, current_streak, longest_streak, last_session_date, level, full_name, age, guardian_name, guardian_relation, guardian_phone, guardian_email"
       )
       .eq("user_id", user.id)
       .maybeSingle();
@@ -270,4 +300,63 @@ export async function fetchProfileDetails(): Promise<ProfileFetchResult> {
 export async function fetchProfile(): Promise<ProfileStats | null> {
   const result = await fetchProfileDetails();
   return result.profile;
+}
+
+/**
+ * Updates the authenticated patient's own full_name in public.profiles.
+ * Uses auth.uid() from the active Supabase session and preserves all existing stats.
+ */
+export async function updateOwnPatientFullName(rawName: string): Promise<{
+  success: boolean;
+  fullName?: string;
+  error?: string;
+}> {
+  const validation = validatePatientFullName(rawName);
+  if (!validation.valid || !validation.normalized) {
+    return { success: false, error: validation.error || "Invalid full name." };
+  }
+
+  const supabase = createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { success: false, error: "Authentication required to update profile name." };
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from("profiles")
+    .update({ full_name: validation.normalized })
+    .eq("user_id", user.id)
+    .select("full_name")
+    .maybeSingle();
+
+  if (updateError) {
+    return {
+      success: false,
+      error: updateError.message || "Failed to update full name.",
+    };
+  }
+
+  if (!updated) {
+    const { error: insertError } = await supabase.from("profiles").insert({
+      user_id: user.id,
+      full_name: validation.normalized,
+      xp_total: 0,
+      current_streak: 0,
+      longest_streak: 0,
+      level: 1,
+    });
+
+    if (insertError) {
+      return {
+        success: false,
+        error: insertError.message || "Failed to save full name.",
+      };
+    }
+  }
+
+  return { success: true, fullName: validation.normalized };
 }

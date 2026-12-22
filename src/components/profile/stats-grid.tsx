@@ -10,11 +10,11 @@ function formatDuration(seconds: number): string {
 
 export function StatsGrid({ stats }: { stats: ProfileFullStats }) {
   const items = [
-    { icon: <Activity className="h-5 w-5 text-teal-400" />, value: stats.totalSessions.toString(), label: "Total sessions" },
-    { icon: <Repeat className="h-5 w-5 text-teal-400" />, value: stats.totalReps.toString(), label: "Total reps" },
-    { icon: <Clock className="h-5 w-5 text-teal-400" />, value: formatDuration(stats.totalDurationSeconds), label: "Time practiced" },
+    { icon: <Activity className="h-5 w-5 text-primary" />, value: stats.totalSessions.toString(), label: "Total sessions" },
+    { icon: <Repeat className="h-5 w-5 text-primary" />, value: stats.totalReps.toString(), label: "Total reps" },
+    { icon: <Clock className="h-5 w-5 text-primary" />, value: formatDuration(stats.totalDurationSeconds), label: "Time practiced" },
     {
-      icon: <HeartPulse className="h-5 w-5 text-teal-400" />,
+      icon: <HeartPulse className="h-5 w-5 text-primary" />,
       value: stats.avgPainLevel !== null ? stats.avgPainLevel.toFixed(1) : "—",
       label: "Avg pain (0-10)",
     },

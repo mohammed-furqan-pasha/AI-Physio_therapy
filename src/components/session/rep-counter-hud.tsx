@@ -28,15 +28,15 @@ export function RepCounterHud() {
 
   return (
     <div className="flex w-full max-w-3xl flex-col gap-3">
-      <div className="flex items-center justify-between rounded-xl border bg-card p-4">
+      <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-sm">
         <div>
-          <p className="text-xs text-muted-foreground">{exercise.name}</p>
-          <p className="text-4xl font-bold tabular-nums">{reps}</p>
+          <p className="text-xs font-medium text-muted-foreground">{exercise.name}</p>
+          <p className="text-4xl font-bold tabular-nums text-foreground">{reps}</p>
           <p className="text-xs text-muted-foreground">reps</p>
         </div>
 
         <div className="flex flex-col items-end gap-2">
-          <Badge className={cn("text-white", STATE_COLORS[fsmState])}>
+          <Badge className={cn("text-white border-0", STATE_COLORS[fsmState])}>
             {STATE_LABELS[fsmState]}
           </Badge>
           <p id="current-angle-display" className="text-sm text-muted-foreground tabular-nums">

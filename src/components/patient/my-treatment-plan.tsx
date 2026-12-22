@@ -38,9 +38,9 @@ export function MyTreatmentPlan() {
 
   if (loading) {
     return (
-      <Card className="w-full max-w-3xl">
+      <Card className="w-full">
         <CardContent className="flex items-center justify-center p-8 text-xs text-muted-foreground gap-2">
-          <Loader2 className="h-4 w-4 animate-spin text-teal-400" />
+          <Loader2 className="h-4 w-4 animate-spin text-primary" />
           Loading your prescribed treatment plan...
         </CardContent>
       </Card>
@@ -50,7 +50,7 @@ export function MyTreatmentPlan() {
   // 1. Recoverable Error State: Never conflate failed queries with empty plans
   if (state?.isError) {
     return (
-      <Card className="w-full max-w-3xl border-destructive/40 bg-destructive/5">
+      <Card className="w-full border-destructive/40 bg-destructive/5">
         <CardHeader className="text-center p-6">
           <AlertCircle className="mx-auto h-8 w-8 text-destructive mb-2" />
           <CardTitle className="text-base text-destructive">Failed to Load Treatment Plan</CardTitle>
@@ -76,7 +76,7 @@ export function MyTreatmentPlan() {
   // 2. Valid Empty State: Clinician has not assigned a plan yet
   if (!state || !state.hasPlan || !state.program) {
     return (
-      <Card className="w-full max-w-3xl border-dashed">
+      <Card className="w-full border-dashed">
         <CardHeader className="text-center p-6">
           <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground/60 mb-2" />
           <CardTitle className="text-base">No Prescribed Exercises Yet</CardTitle>
@@ -91,13 +91,13 @@ export function MyTreatmentPlan() {
   const { program, assignedExercises, clinicName } = state;
 
   return (
-    <div className="flex flex-col gap-4 w-full max-w-3xl">
-      <Card className="border-teal-500/30 bg-teal-950/10">
+    <div className="flex flex-col gap-4 w-full">
+      <Card className="clinical-glass border-primary/30">
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <Stethoscope className="h-4 w-4 text-teal-400" />
+                <Stethoscope className="h-4 w-4 text-primary" />
                 <CardTitle className="text-base text-foreground">
                   {program.title}
                 </CardTitle>
@@ -130,8 +130,8 @@ export function MyTreatmentPlan() {
 
         {program.instructions && (
           <CardContent className="pt-0 pb-3">
-            <div className="flex items-start gap-2 bg-background/60 p-2.5 rounded border text-xs text-muted-foreground">
-              <Info className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 bg-muted/40 p-2.5 rounded-lg border border-border text-xs text-muted-foreground">
+              <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <div>
                 <strong className="text-foreground">Clinician Instructions: </strong>
                 {program.instructions}

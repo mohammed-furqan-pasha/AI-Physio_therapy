@@ -55,18 +55,18 @@ export function WeeklyActivityChart({ calendarDays, loading }: WeeklyActivityCha
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-              <XAxis dataKey="day" stroke="rgba(255,255,255,0.5)" fontSize={12} />
-              <YAxis stroke="rgba(255,255,255,0.5)" fontSize={12} allowDecimals={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} allowDecimals={false} />
               <Tooltip
                 contentStyle={{
-                  background: "rgba(15,23,42,0.9)",
-                  border: "1px solid rgba(255,255,255,0.15)",
+                  background: "hsl(var(--card))",
+                  border: "1px solid hsl(var(--border))",
                   borderRadius: 8,
-                  color: "white",
+                  color: "hsl(var(--foreground))",
                 }}
               />
-              <Bar dataKey="reps" fill="#2dd4bf" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="reps" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
