@@ -1,5 +1,12 @@
 jest.mock("@google/genai", () => ({
   GoogleGenAI: jest.fn(),
+  ThinkingLevel: {
+    MINIMAL: "MINIMAL",
+    LOW: "LOW",
+    MEDIUM: "MEDIUM",
+    HIGH: "HIGH",
+    XHIGH: "XHIGH",
+  },
   Type: {
     OBJECT: "OBJECT",
     STRING: "STRING",
@@ -66,7 +73,7 @@ jest.mock("@/lib/gemini/document-extractor", () => {
     ...actual,
     extractExercisesWithGemini: jest.fn(),
     isGeminiApiKeyConfigured: jest.fn(),
-    getConfiguredGeminiModel: jest.fn(() => "gemini-3.6-flash"),
+    getConfiguredGeminiModel: jest.fn(() => "gemini-4-hydrogen"),
   };
 });
 
@@ -116,7 +123,7 @@ describe("Doctor Document Extraction API (/api/doctor/documents/[id]/extract)", 
       },
     });
     (isGeminiApiKeyConfigured as jest.Mock).mockReturnValue(true);
-    (getConfiguredGeminiModel as jest.Mock).mockReturnValue("gemini-3.6-flash");
+    (getConfiguredGeminiModel as jest.Mock).mockReturnValue("gemini-4-hydrogen");
     (validateFileBufferMagicBytes as jest.Mock).mockReturnValue({
       valid: true,
       detectedMimeType: "application/pdf",
@@ -295,7 +302,7 @@ describe("Doctor Document Extraction API (/api/doctor/documents/[id]/extract)", 
       statusCode: 201,
     });
     (extractExercisesWithGemini as jest.Mock).mockResolvedValue({
-      model: "gemini-3.6-flash",
+      model: "gemini-4-hydrogen",
       output: {
         document_contains_rehab_exercises: true,
         document_summary: "Upper extremity rehab protocol",

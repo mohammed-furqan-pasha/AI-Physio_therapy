@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { ALLOWED_MIME_TYPES } from "@/types/patient-document";
 import {
   ExtractedBodySide,
@@ -7,14 +7,17 @@ import {
   RawGeminiExtractionOutput,
 } from "@/types/document-extraction";
 
-export const DEFAULT_GEMINI_EXTRACTION_MODEL = "gemini-3.6-flash";
-export const DEFAULT_EXTRACTION_TIMEOUT_MS = 30_000;
+export const DEFAULT_GEMINI_EXTRACTION_MODEL = "gemini-4-hydrogen";
+export const DEFAULT_EXTRACTION_TIMEOUT_MS = 40_000;
+export const DEFAULT_MAX_EXECUTION_BUDGET_MS = 55_000;
+export const DEFAULT_EXTRACTION_MAX_OUTPUT_TOKENS = 8192;
 export const MAX_TRANSIENT_RETRIES = 2;
 
 export type GeminiErrorCode =
   | "MISSING_API_KEY"
   | "UNSUPPORTED_FILE"
   | "GEMINI_AUTH_ERROR"
+  | "GEMINI_MODEL_NOT_FOUND"
   | "GEMINI_RATE_LIMIT"
   | "GEMINI_TIMEOUT"
   | "GEMINI_PROVIDER_ERROR"
@@ -351,7 +354,35 @@ export function validateAndNormalizeGeminiOutput(
   };
 }
 
-function classifyProviderError(err: unknown): GeminiExtractionError {
+function isTimeoutLikeError(err: unknown): boolean {
+  const anyErr = err as { message?: string; name?: string; code?: string | number };
+  const msg = typeof anyErr?.message === "string" ? anyErr.message.toLowerCase() : "";
+  return (
+    anyErr?.name === "AbortError" ||
+    anyErr?.name === "TimeoutError" ||
+    anyErr?.code === "ETIMEDOUT" ||
+    anyErr?.code === "UND_ERR_CONNECT_TIMEOUT" ||
+    anyErr?.code === "UND_ERR_HEADERS_TIMEOUT" ||
+    anyErr?.code === "UND_ERR_BODY_TIMEOUT" ||
+    msg.includes("timeout") ||
+    msg.includes("timed out") ||
+    msg.includes("aborted")
+  );
+}
+
+function classifyProviderError(
+  err: unknown,
+  timedOutByApp = false
+): GeminiExtractionError {
+  if (timedOutByApp) {
+    return new GeminiExtractionError(
+      "GEMINI_TIMEOUT",
+      "AI document extraction timed out before completing.",
+      504,
+      false
+    );
+  }
+
   if (err instanceof GeminiExtractionError) {
     return err;
   }
@@ -361,19 +392,38 @@ function classifyProviderError(err: unknown): GeminiExtractionError {
   const msg = typeof anyErr?.message === "string" ? anyErr.message : "";
   const lowerMsg = msg.toLowerCase();
 
-  if (anyErr?.name === "AbortError" || lowerMsg.includes("timeout") || lowerMsg.includes("timed out")) {
+  if (isTimeoutLikeError(err)) {
     return new GeminiExtractionError(
       "GEMINI_TIMEOUT",
-      "AI document extraction timed out before completing.",
+      "AI document extraction timed out at the provider or network layer.",
       504,
-      true
+      false
     );
   }
 
-  if (status === 401 || status === 403 || lowerMsg.includes("api key not valid") || lowerMsg.includes("unauthorized")) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    lowerMsg.includes("api key not valid") ||
+    lowerMsg.includes("unauthorized") ||
+    lowerMsg.includes("unauthenticated")
+  ) {
     return new GeminiExtractionError(
       "GEMINI_AUTH_ERROR",
       "AI provider authentication failed. Please verify server Gemini credentials.",
+      502,
+      false
+    );
+  }
+
+  if (
+    status === 404 ||
+    lowerMsg.includes("not found") ||
+    lowerMsg.includes("model not found")
+  ) {
+    return new GeminiExtractionError(
+      "GEMINI_MODEL_NOT_FOUND",
+      "Configured AI extraction model was not found or is unavailable.",
       502,
       false
     );
@@ -410,12 +460,52 @@ function classifyProviderError(err: unknown): GeminiExtractionError {
     "GEMINI_PROVIDER_ERROR",
     "AI extraction failed due to an unexpected provider error.",
     502,
-    true
+    false
   );
+}
+
+function logSanitizedAttemptFailure(params: {
+  attempt: number;
+  model: string;
+  elapsedMs: number;
+  err: unknown;
+  classified: GeminiExtractionError;
+  timedOutByApp: boolean;
+}): void {
+  const anyErr = params.err as {
+    name?: unknown;
+    status?: unknown;
+    code?: unknown;
+  };
+  const timeoutSource = params.timedOutByApp
+    ? "application"
+    : params.classified.code === "GEMINI_TIMEOUT"
+      ? "sdk_or_network"
+      : "none";
+
+  console.error("[GeminiExtraction] Attempt failed", {
+    attempt: params.attempt,
+    model: params.model,
+    elapsedMs: params.elapsedMs,
+    errorName:
+      typeof anyErr?.name === "string"
+        ? anyErr.name
+        : params.err instanceof Error
+          ? params.err.name
+          : "UnknownError",
+    providerStatus: typeof anyErr?.status === "number" ? anyErr.status : undefined,
+    providerCode:
+      typeof anyErr?.code === "string" || typeof anyErr?.code === "number"
+        ? String(anyErr.code)
+        : undefined,
+    timeoutSource,
+    classifiedCode: params.classified.code,
+  });
 }
 
 export interface ExtractExercisesOptions {
   timeoutMs?: number;
+  totalBudgetMs?: number;
   maxRetries?: number;
   model?: string;
   /** Optional dependency injection for unit testing */
@@ -462,12 +552,23 @@ export async function extractExercisesWithGemini(
   const ai = options.clientFactory ? options.clientFactory() : getGeminiClient();
   const model = options.model || getConfiguredGeminiModel();
   const timeoutMs = options.timeoutMs ?? DEFAULT_EXTRACTION_TIMEOUT_MS;
+  const totalBudgetMs = options.totalBudgetMs ?? DEFAULT_MAX_EXECUTION_BUDGET_MS;
   const maxRetries = options.maxRetries ?? MAX_TRANSIENT_RETRIES;
   const base64Data = fileBuffer.toString("base64");
+  const startedAt = Date.now();
 
   let lastError: GeminiExtractionError | null = null;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const remainingBudgetMs = totalBudgetMs - (Date.now() - startedAt);
+    if (remainingBudgetMs <= 0) {
+      break;
+    }
+
+    const attemptTimeoutMs = Math.min(timeoutMs, remainingBudgetMs);
+    const attemptStartedAt = Date.now();
+    const controller = new AbortController();
+    let timedOutByApp = false;
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
 
     try {
@@ -491,20 +592,30 @@ export async function extractExercisesWithGemini(
           responseMimeType: "application/json",
           responseSchema: EXTRACTION_RESPONSE_SCHEMA,
           temperature: 0.1,
+          maxOutputTokens: DEFAULT_EXTRACTION_MAX_OUTPUT_TOKENS,
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
+          abortSignal: controller.signal,
+          httpOptions: {
+            timeout: attemptTimeoutMs,
+          },
         },
       });
 
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutHandle = setTimeout(() => {
+          timedOutByApp = true;
+          controller.abort();
           reject(
             new GeminiExtractionError(
               "GEMINI_TIMEOUT",
               "AI document extraction timed out before completing.",
               504,
-              true
+              false
             )
           );
-        }, timeoutMs);
+        }, attemptTimeoutMs);
       });
 
       const response = await Promise.race([apiPromise, timeoutPromise]);
@@ -536,15 +647,30 @@ export async function extractExercisesWithGemini(
       return { model, output: validated };
     } catch (err) {
       if (timeoutHandle) clearTimeout(timeoutHandle);
-      const classified = classifyProviderError(err);
+      const elapsedMs = Date.now() - attemptStartedAt;
+      const classified = classifyProviderError(err, timedOutByApp);
       lastError = classified;
+
+      logSanitizedAttemptFailure({
+        attempt: attempt + 1,
+        model,
+        elapsedMs,
+        err,
+        classified,
+        timedOutByApp,
+      });
 
       if (!classified.retryable || attempt >= maxRetries) {
         throw classified;
       }
 
-      // Bounded backoff before retrying transient error
+      // Bounded backoff before retrying transient error within total execution budget
       const delayMs = Math.min(250 * Math.pow(2, attempt), 1500);
+      const remainingAfterAttempt = totalBudgetMs - (Date.now() - startedAt);
+      if (remainingAfterAttempt <= delayMs) {
+        throw classified;
+      }
+
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
